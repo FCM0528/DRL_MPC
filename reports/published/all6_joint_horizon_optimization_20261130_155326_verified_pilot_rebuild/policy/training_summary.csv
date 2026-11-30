@@ -1,0 +1,4 @@
+algorithm,completed_episodes,attempts,collected_decisions,replay_samples,gradient_updates,qp_failures,safety_abnormal_episodes,final_model_sha256
+ddpg,600,600,47800,47800,47250,0,0,05aff6b350c89548854e3ae0168e9e86b93ba287c13810681c617876cf82a2c0
+td3,600,600,47800,47800,47250,0,0,d1826116593c3c850c0f47f652fe34149c6cb645f1a585b694bd6e02ab828322
+tqc,600,600,47800,47800,47250,0,0,c0e2583e10c98243094cac9162455c4141057a64b2de98ff75addaaeb2ca9e67

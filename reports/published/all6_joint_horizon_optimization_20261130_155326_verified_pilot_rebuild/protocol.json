@@ -1,0 +1,123 @@
+{
+  "version": "all6_joint_horizon_v1",
+  "controller": "[local artifact]",
+  "controller_sha256": "e1a045c531d932f33247c04595753c8f9c6f256806b4934ee4dea69e40fd5731",
+  "solver_sha256": "5f85c18b0e081b733682ba0a27710394d8bc6a76ff074331749de67d44994184",
+  "historical_study_sha256": "5d974091a1ee078e78741605f81418783866fa14c13b1972aaaf81c22a2f4821",
+  "source_git_commit": "182a09142bb57d759ee4d76e30caf21c2ba4cd13",
+  "baseline_map_sha256": "1c36affd4d19f3d0e28040842276512ffc424d0d452189568753e8388bb60e24",
+  "coarse_np": [
+    20,
+    24,
+    28,
+    32,
+    36,
+    40,
+    44,
+    48,
+    52,
+    56
+  ],
+  "coarse_nc": [
+    5,
+    7,
+    9,
+    11,
+    13
+  ],
+  "ts_s": 0.04,
+  "decision_s": 0.08,
+  "coarse_budget_per_case": 50,
+  "local_budget_per_case": 75,
+  "local_rule": "Per Nc choose best ranked legal Pareto point or best legal point. Scan Np +/-2 and Nc +/-1 at unit step.",
+  "weights_budget_per_case": 48,
+  "weight_scales": [
+    [
+      0.8,
+      1,
+      1
+    ],
+    [
+      1.2,
+      1,
+      1
+    ],
+    [
+      1,
+      0.8,
+      1
+    ],
+    [
+      1,
+      1.2,
+      1
+    ],
+    [
+      1,
+      1,
+      0.8
+    ],
+    [
+      1,
+      1,
+      1.2
+    ],
+    [
+      0.8,
+      0.8,
+      1.2
+    ],
+    [
+      0.8,
+      1.2,
+      0.8
+    ],
+    [
+      1.2,
+      0.8,
+      0.8
+    ],
+    [
+      1.2,
+      1.2,
+      1.2
+    ],
+    [
+      0.8,
+      1.2,
+      1.2
+    ],
+    [
+      1.2,
+      0.8,
+      1.2
+    ]
+  ],
+  "weight_rule": "Two top distinct horizons each for Nc=13 and Nc<13, with the same 12 weight perturbations.",
+  "objectives": [
+    "peak1",
+    "peak2",
+    "mae1",
+    "mae2",
+    "peak_y_m",
+    "mae_y_m",
+    "rmse_y_m"
+  ],
+  "acceptance": "Mean primary gain >=1%, no objective worse by >2%, positive combined Peak and MAE gain in each segment.",
+  "ranking": "Ascending worst-first ratios of six primary errors, then RMSE, heading, steering RMS and candidate ID.",
+  "heading_ratio": 1.25,
+  "solve_p99_limit_ms": 40,
+  "solve_max_limit_ms": 80,
+  "ay_limit_g": 0.85,
+  "beta_limit_deg": 5,
+  "qp_failures_limit": 0,
+  "relative_steering": {
+    "steering_rate_rms_degps": 1.25,
+    "steering_rate_peak_degps": 1.5,
+    "steering_acceleration_rms_degps2": 1.5
+  },
+  "absolute_steering": {
+    "steering_rate_rms_degps": 100.0,
+    "steering_rate_peak_degps": 180.0
+  }
+}

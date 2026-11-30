@@ -1,0 +1,24 @@
+{
+  "all_replays_legal": true,
+  "algorithms": {
+    "ddpg": {
+      "peak_gain_pct": 10.878053735384368,
+      "mae_gain_pct": 16.929578230686797,
+      "worst_primary_gain_pct": -37.836756375481826,
+      "passed": false
+    },
+    "td3": {
+      "peak_gain_pct": 16.488711761749084,
+      "mae_gain_pct": -1.6329659756024295,
+      "worst_primary_gain_pct": -57.80024811064195,
+      "passed": false
+    },
+    "tqc": {
+      "peak_gain_pct": 1.1543177077941817,
+      "mae_gain_pct": -7.553757021358648,
+      "worst_primary_gain_pct": -21.740140738053327,
+      "passed": false
+    }
+  },
+  "advance": false
+}

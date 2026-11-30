@@ -14,3 +14,5 @@
 各版六工况比较均为训练内诊断。`control_samples.csv` 索引主图模型在六工况的控制采样、Np 请求与执行值、实际及参考轨迹。CarSim 原生文件、模型、经验池、求解器日志及完整原始轨迹随本地实验保存。
 
 每版的 `archive_source.json` 记录源报告、源码提交、训练锁和所选模型的 SHA256。`SHA256SUMS` 校验归档文件。`report_index.csv` 和 `latest.json` 提供机器可读入口。
+
+联合时域策略同预算结果见[已核验报告](all6_joint_horizon_optimization_20261130_155326_verified_pilot_rebuild/index.html)。
