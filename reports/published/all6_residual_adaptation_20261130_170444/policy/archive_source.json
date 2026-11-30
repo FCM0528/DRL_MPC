@@ -1,0 +1,13 @@
+{
+  "source_git_commit": "75f5502e3a0178db55c6f1cfc3aceb230d64d4da",
+  "source_report": "policy",
+  "source_index_sha256": "e03db2f1175815c39b363dcec90f5df4e6485a04c0b6b98bc609f319f4d62217",
+  "training_study_sha256": "3f3a16f8da3488350da4a1be600385acc89dc4c84c4dd90a23ad36fb93800b1e",
+  "replay_lock_sha256": "b90dfef710c1ca07a6072cae62f0b3a2a6d18a5da34f224737add36492b50033",
+  "main_figures": "final_training_diagnostic",
+  "selected_models": {
+    "ddpg": "8ec39b5476f48bd6edd76fe43fb1c234e4bc703e18363d243be3c01afe903eb5",
+    "td3": "eceae8882a93925fc2c74434c135d283763528d438ce00361ae1188bfd84bc4e",
+    "tqc": "e224d9ac7d32eb67af702dd226f9199f18de00fa7412805f67327a3ddb70d4b6"
+  }
+}

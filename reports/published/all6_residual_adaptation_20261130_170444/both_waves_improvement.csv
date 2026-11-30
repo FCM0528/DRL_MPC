@@ -1,0 +1,16 @@
+algorithm,reference,both_waves_improved,cases
+ddpg,A_600,0,6
+ddpg,historical_3000,1,6
+ddpg,strong,2,6
+ddpg,neutral,5,6
+ddpg,weak,6,6
+td3,A_600,3,6
+td3,historical_3000,3,6
+td3,strong,1,6
+td3,neutral,5,6
+td3,weak,6,6
+tqc,A_600,3,6
+tqc,historical_3000,1,6
+tqc,strong,3,6
+tqc,neutral,5,6
+tqc,weak,6,6

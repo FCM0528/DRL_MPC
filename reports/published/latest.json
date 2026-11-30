@@ -1,19 +1,19 @@
 {
-  "report_id": "all6_joint_horizon_optimization_20261130_155326_verified_pilot_rebuild",
+  "report_id": "all6_residual_adaptation_20261130_170444",
   "status": "verified",
-  "html": "all6_joint_horizon_optimization_20261130_155326_verified_pilot_rebuild/index.html",
-  "archive_source": "all6_joint_horizon_optimization_20261130_155326_verified_pilot_rebuild/archive_source.json",
+  "html": "all6_residual_adaptation_20261130_170444/index.html",
+  "archive_source": "all6_residual_adaptation_20261130_170444/archive_source.json",
   "latest_joint_horizon": {
     "report_id": "all6_joint_horizon_optimization_20261130_155326_verified_pilot_rebuild",
     "status": "verified",
     "html": "all6_joint_horizon_optimization_20261130_155326_verified_pilot_rebuild/index.html",
     "archive_source": "all6_joint_horizon_optimization_20261130_155326_verified_pilot_rebuild/archive_source.json"
   },
-  "previous_verified": "all6_algorithm_convergence_20261130_093154_verified",
+  "previous_verified": "all6_joint_horizon_optimization_20261130_155326_verified_pilot_rebuild",
   "latest_residual_adaptation": {
-    "report_id": "all6_residual_adaptation_20261130_170444_mechanism_pilot",
-    "status": "mechanism_pilot",
-    "html": "all6_residual_adaptation_20261130_170444_mechanism_pilot/index.html",
-    "archive_source": "all6_residual_adaptation_20261130_170444_mechanism_pilot/archive_source.json"
+    "report_id": "all6_residual_adaptation_20261130_170444",
+    "status": "verified",
+    "html": "all6_residual_adaptation_20261130_170444/index.html",
+    "archive_source": "all6_residual_adaptation_20261130_170444/archive_source.json"
   }
 }

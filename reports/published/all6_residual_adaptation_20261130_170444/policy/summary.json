@@ -1,0 +1,133 @@
+{
+  "dataset_version": "dataset_v2_all6_train",
+  "dataset_hash": "26ff1e2e725290aa8a40b65e2cd882fa8d150a1b6f837d8b51fb557f5d991838",
+  "study_lock_sha256": "3f3a16f8da3488350da4a1be600385acc89dc4c84c4dd90a23ad36fb93800b1e",
+  "study_assignments": {
+    "cs_4b2833a3a0ee9d260693": {
+      "scenario_id": "cs_4b2833a3a0ee9d260693",
+      "original_split": "train",
+      "study_split": "train",
+      "physical_signature": "4b2833a3a0ee9d26069398a2de361ed49c293399e1ff9a67543336fc70687aa7",
+      "source_sha256": {
+        "simfile": "c677b4c89981a6f5febd4244a9232296a54283c6ece2ecdd1dad3f628b221e4c",
+        "parsfile": "bb878204652e1351e0fa30e7c6c66654ff61539475e4d06846acbacfc198be7e"
+      },
+      "reassignment_reason": "Included in the six-case online training study"
+    },
+    "cs_c3795eb276ef9ab53a0f": {
+      "scenario_id": "cs_c3795eb276ef9ab53a0f",
+      "original_split": "train",
+      "study_split": "train",
+      "physical_signature": "c3795eb276ef9ab53a0f10c0d4ff95f82a566bd0733c3f2a3056044b922c8792",
+      "source_sha256": {
+        "simfile": "1bd306ba05267c7b382e592560033f4cd086beb5b7463039abd6ee7397d25096",
+        "parsfile": "574c0ee5f28994e7c6b8ba6d2ba851558b0147a8d8e9653a86f41c3eeebfb9ea"
+      },
+      "reassignment_reason": "Included in the six-case online training study"
+    },
+    "cs_3666b760495501987d4d": {
+      "scenario_id": "cs_3666b760495501987d4d",
+      "original_split": "train",
+      "study_split": "train",
+      "physical_signature": "3666b760495501987d4d2aed740c6bf967efc572ad035d4d2872509ac4ddd39e",
+      "source_sha256": {
+        "simfile": "45f4f03612316b247cefad4b825ce7fb6dcc02ef76bc3b53f024c25026360bf8",
+        "parsfile": "ea37992d365b06157e0a18f71f4b3fdf7336c3be14d3893e7211a47c08c1b7af"
+      },
+      "reassignment_reason": "Included in the six-case online training study"
+    },
+    "cs_34db60360e2714ac115d": {
+      "scenario_id": "cs_34db60360e2714ac115d",
+      "original_split": "validation",
+      "study_split": "train",
+      "physical_signature": "34db60360e2714ac115dc734d7e701a8a2b986f9b42fd7f58edbb995d3b083dd",
+      "source_sha256": {
+        "simfile": "b57b9372d5d14e5bb7c856697f0627df10866f9de4f57671945327f35263a38d",
+        "parsfile": "4f8836368263906abe771c65100d69ef80425ed3d8df32189ea9665e293aa0bc"
+      },
+      "reassignment_reason": "Included in the six-case online training study"
+    },
+    "cs_9f33c9f2d89737f3ae79": {
+      "scenario_id": "cs_9f33c9f2d89737f3ae79",
+      "original_split": "validation",
+      "study_split": "train",
+      "physical_signature": "9f33c9f2d89737f3ae7913d8603761cc8be92450632d313b60c963b9f685cd1a",
+      "source_sha256": {
+        "simfile": "5fb47e58da8a482695c7af698b77ef2f0c677bb3433d559e056eb726c2628929",
+        "parsfile": "082160018decf32e218787694059d37a9378aa02c6cd9aac99f4c52f14e73ef2"
+      },
+      "reassignment_reason": "Included in the six-case online training study"
+    },
+    "cs_37580cac3f141fec7281": {
+      "scenario_id": "cs_37580cac3f141fec7281",
+      "original_split": "test",
+      "study_split": "train",
+      "physical_signature": "37580cac3f141fec7281d15b32610f24ee39dff6f195bb6cb873d2bcbfc257f0",
+      "source_sha256": {
+        "simfile": "6b791108878521c633411b136badbee39c1859f88ed5e87798d384a39c0b5b24",
+        "parsfile": "5c786ae2233b8edacd5dea4923f23d835a202f9a17213bc5eee5599d093450cd"
+      },
+      "reassignment_reason": "Explicitly repurposed former held-out case for this new online training study"
+    }
+  },
+  "baseline_map_sha256": "a420a41503e0eecff6925e0e704d724dd0d4f862d5a7f13b8d7cf29ff5a2571e",
+  "conditioning": "case_conditioned_named_actions_v1",
+  "reward_scheme": "joint_tracking_wave_balance_v2",
+  "train": [
+    {
+      "algorithm": "ddpg",
+      "completed_episodes": 3000,
+      "attempts": 3000,
+      "collected_decisions": 239000,
+      "replay_samples": 239000,
+      "gradient_updates": 238450,
+      "qp_failures": 0,
+      "safety_abnormal_episodes": 0,
+      "final_model_sha256": "8ec39b5476f48bd6edd76fe43fb1c234e4bc703e18363d243be3c01afe903eb5"
+    },
+    {
+      "algorithm": "td3",
+      "completed_episodes": 3000,
+      "attempts": 3000,
+      "collected_decisions": 239000,
+      "replay_samples": 239000,
+      "gradient_updates": 238450,
+      "qp_failures": 0,
+      "safety_abnormal_episodes": 0,
+      "final_model_sha256": "eceae8882a93925fc2c74434c135d283763528d438ce00361ae1188bfd84bc4e"
+    },
+    {
+      "algorithm": "tqc",
+      "completed_episodes": 3000,
+      "attempts": 3000,
+      "collected_decisions": 239000,
+      "replay_samples": 239000,
+      "gradient_updates": 238450,
+      "qp_failures": 0,
+      "safety_abnormal_episodes": 0,
+      "final_model_sha256": "e224d9ac7d32eb67af702dd226f9199f18de00fa7412805f67327a3ddb70d4b6"
+    }
+  ],
+  "six_case_gmin": [
+    {
+      "algorithm": "ddpg",
+      "six_case_gmin": -14.556444458128803,
+      "passed_cases": 2,
+      "safe_cases": 6
+    },
+    {
+      "algorithm": "td3",
+      "six_case_gmin": -23.567328190460678,
+      "passed_cases": 2,
+      "safe_cases": 6
+    },
+    {
+      "algorithm": "tqc",
+      "six_case_gmin": -34.27924499260586,
+      "passed_cases": 3,
+      "safe_cases": 6
+    }
+  ],
+  "separate_independent_validation": false,
+  "separate_independent_test": false
+}

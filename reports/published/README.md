@@ -24,3 +24,5 @@
 残差策略研究[核验报告](all6_residual_adaptation_20261130_170444_initialization_pilot/index.html)。
 
 残差策略研究[核验报告](all6_residual_adaptation_20261130_170444_mechanism_pilot/index.html)。
+
+残差策略研究[核验报告](all6_residual_adaptation_20261130_170444/index.html)。
