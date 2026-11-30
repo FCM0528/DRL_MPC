@@ -1,0 +1,39 @@
+{
+  "phase": "training_diagnostic",
+  "selected": {
+    "ddpg": {
+      "algorithm": "ddpg",
+      "setting": "default",
+      "study": "local-artifact/study_lock.json",
+      "study_sha256": "931f877ffbe692c5ef9b8dbfde1839c9456e61af1680c3f499b77ca786454a99",
+      "decisions": 47800,
+      "updates": 47250,
+      "legal": true,
+      "worst_ratio": 1.323942639597616,
+      "mean_ratio": 0.9361267948790949
+    },
+    "td3": {
+      "algorithm": "td3",
+      "setting": "default",
+      "study": "local-artifact/study_lock.json",
+      "study_sha256": "931f877ffbe692c5ef9b8dbfde1839c9456e61af1680c3f499b77ca786454a99",
+      "decisions": 47800,
+      "updates": 47250,
+      "legal": true,
+      "worst_ratio": 1.3369067948665183,
+      "mean_ratio": 0.8867169550409354
+    },
+    "tqc": {
+      "algorithm": "tqc",
+      "setting": "tqc.actor_learning_rate=0.0002",
+      "study": "local-artifact/study_lock.json",
+      "study_sha256": "65f25431736038fb2d078ed6eadc13b41fd52ad5b3214a108ade8ec58e0fa146",
+      "decisions": 47800,
+      "updates": 47250,
+      "legal": true,
+      "worst_ratio": 1.2452764637819598,
+      "mean_ratio": 0.8086293368985101
+    }
+  },
+  "scores_sha256": "10ef553b24fed82dceb930ce6c0406d8ced50095f951dc060117e4de5705f8fc"
+}

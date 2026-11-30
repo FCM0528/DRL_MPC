@@ -1,0 +1,23 @@
+{
+  "plan_sha256": "73bcb8bdaa2796a6db7fedbbee9189d28cadd7285b6ffb77cf294dc6220b8239",
+  "arms": {
+    "w1p30_np2": {
+      "lock": "local-artifact/study_lock.json",
+      "lock_sha256": "24573a2250e8cf0dc36948af6f3f0a5042b82604bf510ab8a3bfa11b92ba374d",
+      "legal": true,
+      "weight_ratio": 1.3,
+      "np_steps": 2,
+      "unsafe_runs": 0
+    },
+    "w1p30_np4": {
+      "lock": "local-artifact/study_lock.json",
+      "lock_sha256": "25f5bbd3532e72da5d9f724b54d4dd26f8b328d6f3d48029155495822b8f7524",
+      "legal": true,
+      "weight_ratio": 1.3,
+      "np_steps": 4,
+      "unsafe_runs": 0
+    }
+  },
+  "metrics_sha256": "a6ef139f42fe31934a8f18225f7aa91912ffffc5418bbbb8941ff4b2baf0c27d",
+  "response_sha256": "9be1e29eff77ea6b0bb53917bceeffb9113f2df8a2510d88ea9347abe26419c0"
+}

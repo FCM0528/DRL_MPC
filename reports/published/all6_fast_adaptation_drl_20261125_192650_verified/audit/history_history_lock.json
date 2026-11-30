@@ -1,0 +1,10 @@
+{
+  "study_sha256": "dd5e66b009b4e64ed7b83fb4dec93e062dadf8ed2aeac46890d7d92a62626d10",
+  "replay_sha256": "5e75f2467dda626f1e43e916e8464b54168fd71d02b45561cec98871324904eb",
+  "evidence_sha256": {
+    "action_envelope_audit.csv": "5a55726a0f0973d489836210cb2784e4c049b8f7d3e426f4b073ed9dca443b98",
+    "action_tracking_error.csv": "8d93bdf9a18919b95dbf74dac4c24276051e7d41ae28843c2ba87f3316308597",
+    "peak_parameter_response.csv": "81a63274dd2b39e528c8f0ae9125639623432f81dc7b3f48160faee3d33de168",
+    "action_slew_audit.csv": "ec27b8bfb3bab59f3691534897cdb726c2f43b4656ae0eb87b14ed262956e6ef"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "source": "local-artifact/study_lock.json",
+  "source_sha256": "931f877ffbe692c5ef9b8dbfde1839c9456e61af1680c3f499b77ca786454a99",
+  "seed": 42,
+  "episodes_per_case": 100,
+  "comparison": {
+    "ddpg": [
+      "ddpg.exploration_noise_sigma=0.10",
+      "ddpg.exploration_noise_sigma=0.20"
+    ],
+    "td3": [
+      "td3.target_policy_noise=0.05",
+      "td3.target_policy_noise=0.10"
+    ],
+    "tqc": [
+      "tqc.actor_learning_rate=0.0002",
+      "tqc.actor_learning_rate=0.0003"
+    ]
+  },
+  "selection": "Safety, minimum worst Neutral-normalized ratio, minimum mean; standard on ties",
+  "delay_diagnostic": "TD3 delay=1 paired to selected smoothing and delay=2; outside equal search and promotion",
+  "split": "training_diagnostic"
+}

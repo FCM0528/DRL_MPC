@@ -1,0 +1,7 @@
+scenario_id,speed_kmh,road_mu,strict,tqc_first,td3_beats_ddpg,failed_metrics
+cs_c3795eb276ef9ab53a0f,60.0,0.8,4,9,4,"peak1, peak2, mae1, rmse1, peak_y_m"
+cs_34db60360e2714ac115d,65.0,0.8,9,9,9,
+cs_37580cac3f141fec7281,70.0,0.6,0,6,3,"peak1, peak2, mae1, mae2, rmse1, rmse2, peak_y_m, mae_y_m, rmse_y_m"
+cs_4b2833a3a0ee9d260693,70.0,0.8,4,4,9,"peak1, mae1, rmse1, mae_y_m, rmse_y_m"
+cs_9f33c9f2d89737f3ae79,75.0,0.8,0,0,4,"peak1, peak2, mae1, mae2, rmse1, rmse2, peak_y_m, mae_y_m, rmse_y_m"
+cs_3666b760495501987d4d,80.0,0.8,0,0,3,"peak1, peak2, mae1, mae2, rmse1, rmse2, peak_y_m, mae_y_m, rmse_y_m"

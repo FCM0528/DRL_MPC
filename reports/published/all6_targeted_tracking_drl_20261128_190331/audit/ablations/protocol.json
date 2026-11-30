@@ -1,0 +1,24 @@
+{
+  "retained": "local-artifact/study_lock.json",
+  "retained_sha256": "931f877ffbe692c5ef9b8dbfde1839c9456e61af1680c3f499b77ca786454a99",
+  "prior_c": "local-artifact/study_lock.json",
+  "prior_c_sha256": "472570dde10d26e1d700eeb3350c541d3566b594fe8a4c279ea699d6187d38de",
+  "weights": {
+    "peak": 0.25,
+    "mae": 0.3,
+    "rmse": 0.1
+  },
+  "seed": 42,
+  "budget_per_case": 500,
+  "check_episodes": [
+    600,
+    1800,
+    3000
+  ],
+  "selection_split": "training_diagnostic",
+  "precheck": "v4 preserves the first wave and charges the low-grip C-TQC second wave more than retained",
+  "adoption": "all safe; worst primary improves at least 2% vs retained and improves vs v3; dual-wave count no lower than either; no wave Peak or MAE regresses >10% vs retained",
+  "normalization": "same frozen Neutral station quadrature for constraint MAE/RMSE only; legacy v3 terms unchanged",
+  "bridge_sha256": "8643d7f8e163220e8b8277edb86104b4786e099f30f5b2d1a7d09be68031db39",
+  "controller_sha256": "059bdaedfbd80f96fe700339f675da0b120503ff6e0381e19fae65a813b41ad1"
+}

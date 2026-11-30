@@ -1,0 +1,54 @@
+[
+  {
+    "algorithm": "td3",
+    "cohort": "v3_3000",
+    "model_sha256": "7dd1214118e02fbda64574491b801e2e3af3826714639a06fd709ccef0ea11fc",
+    "actual_gradient_updates": 238450,
+    "actor_optimizer_steps": [
+      119225
+    ],
+    "actor_lr": 0.0003,
+    "critic_lr": 0.0003,
+    "policy_delay": 2,
+    "target_noise": 0.2
+  },
+  {
+    "algorithm": "tqc",
+    "cohort": "v3_3000",
+    "model_sha256": "03dc8e306adecce467c2807f3015834cdfa97ce54bbe68db1171242ebdb8b73e",
+    "actual_gradient_updates": 238450,
+    "actor_optimizer_steps": [
+      238450
+    ],
+    "actor_lr": 0.0001,
+    "critic_lr": 0.0003,
+    "policy_delay": null,
+    "target_noise": null
+  },
+  {
+    "algorithm": "td3",
+    "cohort": "v4_3000",
+    "model_sha256": "c3bb9bc8912e9acd223fb1c602c140e381fac275bb505e9127b8beafe06c804d",
+    "actual_gradient_updates": 238450,
+    "actor_optimizer_steps": [
+      119225
+    ],
+    "actor_lr": 0.0003,
+    "critic_lr": 0.0003,
+    "policy_delay": 2,
+    "target_noise": 0.2
+  },
+  {
+    "algorithm": "tqc",
+    "cohort": "v4_3000",
+    "model_sha256": "472f085783d5e61939de1f771c95f57978c5c6744ebc0fa697ea0abaf69f06b7",
+    "actual_gradient_updates": 238450,
+    "actor_optimizer_steps": [
+      238450
+    ],
+    "actor_lr": 0.0001,
+    "critic_lr": 0.0003,
+    "policy_delay": null,
+    "target_noise": null
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "reference": "local-artifact/study_lock.json",
+  "reference_sha256": "931f877ffbe692c5ef9b8dbfde1839c9456e61af1680c3f499b77ca786454a99",
+  "factors": [
+    "B",
+    "C",
+    "D"
+  ],
+  "seed": 42,
+  "episodes_per_case": 100,
+  "training_only": true,
+  "rule": "legal; worst lateral error improves at least 2 percent; both-wave count no lower; no individual wave metric regresses over 10 percent"
+}

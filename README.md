@@ -4,6 +4,8 @@
 
 `src/` 控制器，`python/` 15个日常/必要内部模块，`configs/` 10份日常文件与哈希恢复目录，`datasets/carsim/` 真实工况和不可变版本，`runs/` 历史模型与日志，`reports/` 离线可重建结果。MATLAB 是独立工程。
 
+[近期 CarSim 实验报告](reports/published/README.md)汇集最近三轮的结果表、图和 HTML 报告。
+
 ## 快速开始
 
 ```powershell

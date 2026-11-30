@@ -1,0 +1,48 @@
+{
+  "preflight_stage": "local-artifact/stage.json",
+  "preflight_sha256": "d0763042bf5ddf5e576d72efef38b292b7f78ccf0649a6dc0e5fe87f2ae665cc",
+  "phase": "weight_pilot",
+  "seed": 42,
+  "episodes_per_case": 100,
+  "eligible": {
+    "w1p08_np2": {
+      "lock": "local-artifact/study_lock.json",
+      "lock_sha256": "283c367c8376c43975a9b65498f3be40a57fdf51a972cdd25c8fb2f3af627819",
+      "legal": true,
+      "weight_ratio": 1.08,
+      "np_steps": 2,
+      "unsafe_runs": 0
+    },
+    "w1p20_np2": {
+      "lock": "local-artifact/study_lock.json",
+      "lock_sha256": "19c6c08703a6462b47e3cdf13d1239e42c6c3ab19c1fc97af518c16b7474b9db",
+      "legal": true,
+      "weight_ratio": 1.2,
+      "np_steps": 2,
+      "unsafe_runs": 0
+    },
+    "w1p30_np2": {
+      "lock": "local-artifact/study_lock.json",
+      "lock_sha256": "b93461078fe28869ec9be977aa0e39705e8e1df4a59b27b02650ed5f0496bbb4",
+      "legal": true,
+      "weight_ratio": 1.3,
+      "np_steps": 2,
+      "unsafe_runs": 0
+    }
+  },
+  "metric_keys": [
+    "peak1",
+    "peak2",
+    "mae1",
+    "mae2",
+    "rmse1",
+    "rmse2",
+    "peak_y_m",
+    "mae_y_m",
+    "rmse_y_m",
+    "rmse_heading_deg"
+  ],
+  "rank": "minimum worst ratio, minimum mean ratio, mean Strong step response, smaller rate and Np limit",
+  "baseline": "Per-case frozen Neutral",
+  "split": "training_diagnostic"
+}

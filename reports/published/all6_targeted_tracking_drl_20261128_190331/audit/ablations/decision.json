@@ -1,0 +1,143 @@
+{
+  "v4": {
+    "worst_primary": 1.1243997644995218,
+    "dual_wave_count": 13,
+    "safe": true
+  },
+  "retained": {
+    "worst_primary": 1.3369067948665183,
+    "dual_wave_count": 7,
+    "safe": true
+  },
+  "v3": {
+    "worst_primary": 1.3488759618925943,
+    "dual_wave_count": 12,
+    "safe": true
+  },
+  "regressions": [
+    {
+      "algorithm": "td3",
+      "scenario_id": "cs_4b2833a3a0ee9d260693",
+      "metric": "peak2",
+      "ratio": 1.1351465130409466
+    },
+    {
+      "algorithm": "td3",
+      "scenario_id": "cs_4b2833a3a0ee9d260693",
+      "metric": "mae2",
+      "ratio": 1.1096182012176765
+    },
+    {
+      "algorithm": "tqc",
+      "scenario_id": "cs_4b2833a3a0ee9d260693",
+      "metric": "peak2",
+      "ratio": 1.1161043474319898
+    },
+    {
+      "algorithm": "ddpg",
+      "scenario_id": "cs_37580cac3f141fec7281",
+      "metric": "mae2",
+      "ratio": 1.149899231860327
+    },
+    {
+      "algorithm": "td3",
+      "scenario_id": "cs_37580cac3f141fec7281",
+      "metric": "mae2",
+      "ratio": 1.138790070424648
+    },
+    {
+      "algorithm": "tqc",
+      "scenario_id": "cs_37580cac3f141fec7281",
+      "metric": "peak2",
+      "ratio": 1.123413976352355
+    },
+    {
+      "algorithm": "tqc",
+      "scenario_id": "cs_37580cac3f141fec7281",
+      "metric": "mae2",
+      "ratio": 1.1699366039437955
+    },
+    {
+      "algorithm": "ddpg",
+      "scenario_id": "cs_9f33c9f2d89737f3ae79",
+      "metric": "peak2",
+      "ratio": 1.4509986063875429
+    },
+    {
+      "algorithm": "ddpg",
+      "scenario_id": "cs_9f33c9f2d89737f3ae79",
+      "metric": "mae2",
+      "ratio": 1.4148854335572236
+    },
+    {
+      "algorithm": "td3",
+      "scenario_id": "cs_9f33c9f2d89737f3ae79",
+      "metric": "mae1",
+      "ratio": 1.1451231002673625
+    },
+    {
+      "algorithm": "tqc",
+      "scenario_id": "cs_9f33c9f2d89737f3ae79",
+      "metric": "peak1",
+      "ratio": 1.1289108543852961
+    },
+    {
+      "algorithm": "tqc",
+      "scenario_id": "cs_9f33c9f2d89737f3ae79",
+      "metric": "mae1",
+      "ratio": 1.2007460238351404
+    },
+    {
+      "algorithm": "tqc",
+      "scenario_id": "cs_9f33c9f2d89737f3ae79",
+      "metric": "peak2",
+      "ratio": 1.1215160498040628
+    },
+    {
+      "algorithm": "tqc",
+      "scenario_id": "cs_9f33c9f2d89737f3ae79",
+      "metric": "mae2",
+      "ratio": 1.1487248493365423
+    },
+    {
+      "algorithm": "ddpg",
+      "scenario_id": "cs_3666b760495501987d4d",
+      "metric": "peak2",
+      "ratio": 1.6182250782201184
+    },
+    {
+      "algorithm": "ddpg",
+      "scenario_id": "cs_3666b760495501987d4d",
+      "metric": "mae2",
+      "ratio": 1.5985726348976774
+    },
+    {
+      "algorithm": "td3",
+      "scenario_id": "cs_3666b760495501987d4d",
+      "metric": "mae2",
+      "ratio": 1.1447320369838645
+    },
+    {
+      "algorithm": "tqc",
+      "scenario_id": "cs_3666b760495501987d4d",
+      "metric": "peak2",
+      "ratio": 1.2570545744623332
+    },
+    {
+      "algorithm": "tqc",
+      "scenario_id": "cs_3666b760495501987d4d",
+      "metric": "mae2",
+      "ratio": 1.2926880050799463
+    }
+  ],
+  "promoted": false,
+  "selected": "local-artifact/study_lock.json",
+  "selected_sha256": "931f877ffbe692c5ef9b8dbfde1839c9456e61af1680c3f499b77ca786454a99",
+  "selected_replay": "local-artifact/replay",
+  "v3_replay": "local-artifact/replay",
+  "v4_replay": "local-artifact/replay_verified",
+  "matched_v3": "local-artifact/study_lock.json",
+  "matched_v3_sha256": "2137a1059534d1d94600ea07af76b7df3227ba2ac45cd35ee9b7c8471d40f900",
+  "candidate_v4": "local-artifact/study_lock.json",
+  "candidate_v4_sha256": "74732544131d1ca352f98b6df2db5a5185550daf17ff909a2c01b84b118a2b46"
+}

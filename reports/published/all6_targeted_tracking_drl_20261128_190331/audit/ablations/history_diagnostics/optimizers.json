@@ -1,0 +1,80 @@
+[
+  {
+    "algorithm": "td3",
+    "cohort": "original3000",
+    "model_sha256": "df11a7b3166057bf21c4e1d6d53964891cd48766a57739e330c3798e786351d7",
+    "actual_gradient_updates": 238450,
+    "actor_optimizer_steps": [
+      119225
+    ],
+    "actor_lr": 0.0003,
+    "critic_lr": 0.0003,
+    "policy_delay": 2,
+    "target_noise": 0.2
+  },
+  {
+    "algorithm": "tqc",
+    "cohort": "original3000",
+    "model_sha256": "8c1f839fe67fa055832162faedd38488422b74ca7c53dc4d2b92f37d0c5d12ce",
+    "actual_gradient_updates": 238450,
+    "actor_optimizer_steps": [
+      238450
+    ],
+    "actor_lr": 0.0001,
+    "critic_lr": 0.0003,
+    "policy_delay": null,
+    "target_noise": null
+  },
+  {
+    "algorithm": "td3",
+    "cohort": "retained600",
+    "model_sha256": "6155e32a88090b7eb26c5c4b05fa555c76cd00322ffa31ff93bdb06fca34db0d",
+    "actual_gradient_updates": 47250,
+    "actor_optimizer_steps": [
+      23625
+    ],
+    "actor_lr": 0.0003,
+    "critic_lr": 0.0003,
+    "policy_delay": 2,
+    "target_noise": 0.2
+  },
+  {
+    "algorithm": "tqc",
+    "cohort": "retained600",
+    "model_sha256": "fe42d2078e71d74f61d38b898906e4d9243037c65ed2b524851da039095dee68",
+    "actual_gradient_updates": 47250,
+    "actor_optimizer_steps": [
+      47250
+    ],
+    "actor_lr": 0.0001,
+    "critic_lr": 0.0003,
+    "policy_delay": null,
+    "target_noise": null
+  },
+  {
+    "algorithm": "td3",
+    "cohort": "v3_600",
+    "model_sha256": "a3c39ea114d4026450f52ed37f7ed33884d255b6622aff7acff26eb738d23e59",
+    "actual_gradient_updates": 47250,
+    "actor_optimizer_steps": [
+      23625
+    ],
+    "actor_lr": 0.0003,
+    "critic_lr": 0.0003,
+    "policy_delay": 2,
+    "target_noise": 0.2
+  },
+  {
+    "algorithm": "tqc",
+    "cohort": "v3_600",
+    "model_sha256": "a0516de248f5dfd46d5dd35c3708c08363fb0833311711691f4652e034b9e9a3",
+    "actual_gradient_updates": 47250,
+    "actor_optimizer_steps": [
+      47250
+    ],
+    "actor_lr": 0.0001,
+    "critic_lr": 0.0003,
+    "policy_delay": null,
+    "target_noise": null
+  }
+]

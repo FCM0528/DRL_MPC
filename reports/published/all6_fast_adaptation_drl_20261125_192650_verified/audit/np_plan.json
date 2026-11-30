@@ -1,0 +1,26 @@
+{
+  "phase": "np",
+  "prior": "local-artifact/study_lock.json",
+  "prior_sha256": "dd5e66b009b4e64ed7b83fb4dec93e062dadf8ed2aeac46890d7d92a62626d10",
+  "candidates": [
+    [
+      1.3,
+      2
+    ],
+    [
+      1.3,
+      4
+    ]
+  ],
+  "steps": [
+    "neutral",
+    "strong",
+    "interior_lower",
+    "interior_upper"
+  ],
+  "seed": 42,
+  "episodes_per_case": 100,
+  "independent_validation": false,
+  "candidate_gate": "All six cases at all four step targets and all 18 frozen-policy replays pass safety",
+  "selection": "Safety, worst normalized tracking error, mean normalized tracking error, measured response time, smaller change"
+}

@@ -1,0 +1,8 @@
+{
+  "native_root": "local-artifact/CarSim2024_Date",
+  "solver_echo_files": 586,
+  "native_simfiles": 1,
+  "new_compatible_pairs": [],
+  "accepted_independent_validation": 0,
+  "blocked": "Independent development cases with certified fixed references are required for promotion and model selection"
+}
