@@ -24,6 +24,18 @@ EXPERIMENTS = {'initialization_ablation.csv':('A','B','B_fixed16','C'),
                'tqc_quantile_ablation.csv':('drop1','drop2','drop3')}
 
 
+def sealed_pilot_rows(study):
+    replay=study.parent/'replay'/'policy_replay_metrics.csv'
+    sealed=replay.with_name('replay_lock.json')
+    if not sealed.is_file():
+        return None
+    evidence=read_json(sealed)
+    if (evidence['policy_replay_metrics_sha256']!=sha(replay) or
+            evidence['study_lock_sha256']!=sha(study)):
+        raise ValueError(f'Pilot evidence changed: {study.parent.name}')
+    return table(replay)
+
+
 def range_rows(root, prior_report):
     audit={ (r['scenario_id'],r['arm']):r for name in ('B','B_fixed16','C')
            if (root/name/'np_range_audit.csv').is_file() for r in table(root/name/'np_range_audit.csv')}
@@ -133,17 +145,16 @@ def render(root, output, prior_report, legacy_bridge, historical_3000):
     phase='formal_3000' if finished.is_file() else 'preflight'
     trained={}
     for name in ('B','B_fixed16','C'):
-        trial=root/f'{name}_600'
-        replay=trial/'replay'/'policy_replay_metrics.csv'
-        sealed=replay.with_name('replay_lock.json')
-        if sealed.is_file():
-            evidence=read_json(sealed)
-            if (evidence['policy_replay_metrics_sha256']!=sha(replay) or
-                    evidence['study_lock_sha256']!=sha(trial/'study_lock.json')):
-                raise ValueError(f'{name} pilot evidence changed')
-            trained[name]=table(replay)
+        rows=sealed_pilot_rows(root/f'{name}_600'/'study_lock.json')
+        if rows:
+            trained[name]=rows
     if trained and not finished.is_file():
         phase='matched_pilot'
+    optimizer_pilot=sealed_pilot_rows(root/'late_decay_600'/'study_lock.json')
+    quantiles=root/'tqc_quantile_ablation.csv'
+    quantile_rows=table(quantiles) if quantiles.is_file() else []
+    if optimizer_pilot and len(quantile_rows)==18 and not finished.is_file():
+        phase='mechanism_pilot'
     for name in (*AUDITS,'protocol.json','mechanism_protocol.json','selected_environment.json','formal_selection.json'):
         if (root/name).is_file():
             shutil.copyfile(root/name,output/name)
@@ -164,7 +175,7 @@ def render(root, output, prior_report, legacy_bridge, historical_3000):
     for filename,settings in EXPERIMENTS.items():
         if (root/filename).is_file():
             if filename=='tqc_quantile_ablation.csv':
-                results=table(root/filename)
+                results=quantile_rows
                 drops={r['drop'] for r in results}
                 write_table(output/filename,results+[dict(drop=d,status='running' if (root/f'tqc_drop{d}_600').exists()
                            else 'not_executed') for d in ('1','2','3') if d not in drops])
@@ -183,6 +194,33 @@ def render(root, output, prior_report, legacy_bridge, historical_3000):
                     status_rows.append(dict(candidate=name,status='historical_reference' if name=='A' else
                                             ('running' if active else 'not_executed')))
             write_table(output/filename,status_rows)
+    if optimizer_pilot:
+        selected=read_json(root/'selected_environment.json')['arm']
+        standard=a_rows if selected=='A' else trained[selected]
+        optimizer=[]
+        for algo in ('ddpg','td3','tqc'):
+            log=root/'late_decay_600'/algo/'training_logs'/'progress.csv'
+            states=[row for row in table(log) if row.get('train/actor_learning_rate')]
+            optimizer.append(dict(score(optimizer_pilot,standard,algo),episodes=600,
+                                  actor_lr_first_logged=states[0]['train/actor_learning_rate'],
+                                  actor_lr_last_logged=states[-1]['train/actor_learning_rate'],
+                                  critic_lr_first_logged=states[0]['train/critic_learning_rate'],
+                                  critic_lr_last_logged=states[-1]['train/critic_learning_rate']))
+        write_table(output/'optimizer_pilot_comparison.csv',optimizer)
+    quantile_traces={}
+    for drop in (1,3):
+        traces=sealed_pilot_rows(root/f'tqc_drop{drop}_600'/'study_lock.json')
+        if traces:
+            quantile_traces[drop]=traces
+    if quantile_traces:
+        source_dir=output/'tqc_pilot_control_samples'
+        source_dir.mkdir()
+        for drop,traces in quantile_traces.items():
+            for row in traces:
+                trace=Path(row['trace'])
+                if sha(trace)!=row['trace_sha256']:
+                    raise ValueError('TQC pilot trace changed')
+                export_columns(trace,source_dir/f'drop{drop}_{row["scenario_id"]}.csv',CONTROL_FIELDS)
     if (root/'low_grip_intervention.csv').is_file():
         native=output/'intervention_samples'
         native.mkdir()
@@ -255,6 +293,7 @@ def render(root, output, prior_report, legacy_bridge, historical_3000):
                      if p.suffix in ('.csv','.json'))
     status={'preflight':'已完成固定基线核验、18 条历史回放奖励复算及真实探针。正在进行扩大范围训练。',
             'matched_pilot':'已完成部分或全部 600 回合同预算实验。各组逐工况指标和排序见带组名的 CSV。',
+            'mechanism_pilot':'已完成实际 TQC 截断训练与三种算法的学习率衰减预实验。正式 3000 回合结果待核验。',
             'formal_3000':'完成预先冻结的 3000 回合预算。主报告使用各共用环境的 final 策略。'}[phase]
     policy='<p><a href="policy/index.html">五控制器对照、波段放大、收敛曲线和 C++ 报告</a></p>' if finished.is_file() else ''
     content=f'''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>六工况残差策略研究</title>
