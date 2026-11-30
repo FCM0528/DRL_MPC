@@ -101,6 +101,8 @@ def replay_row(result, case, config):
     terms,_ = reward_terms(data,config,steer_max)
     residual = float(np.max(np.abs(data['reward_total_loss']-terms['total'])))
     np.testing.assert_allclose(data['reward_total_loss'],terms['total'],atol=1e-8,rtol=0)
+    if 'wave_constraint' in terms:
+        np.testing.assert_allclose(data['reward_wave_constraint_loss'],terms['wave_constraint'],atol=1e-8,rtol=0)
     if 'previous_x_m' in data:
         decisions=read_rows(trace.with_name('decision_reward.csv'))
         offset=0

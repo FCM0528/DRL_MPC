@@ -479,8 +479,15 @@ def verify_training_runs(lock_path, lock, runs, *, algorithms=('ddpg','td3','tqc
         wanted={f'rl_model_{i}_steps.zip' for i in range(period,data['collected_decisions']+1,period)}
         if {Path(name).name for name in checkpoints}!=wanted:
             raise ValueError(f'Periodic checkpoint ledger is incomplete: {run}')
+        milestones=m.get('milestones',{})
+        if set(milestones)!=set(map(str,lock.get('episode_milestones',()))) or any(
+                sha(run/'milestones'/f'episode_{episode}.zip')!=item['sha256']
+                for episode,item in milestones.items()):
+            raise ValueError(f'Episode milestone evidence changed: {run}')
         results[algo]=dict(path=str(run),manifest_sha256=sha(run/'manifest.json'),final_sha256=m['final_model_sha256'],
                            replay_buffer_sha256=data['replay_buffer_sha256'],checkpoints=checkpoints)
+        if milestones:
+            results[algo]['milestones']=milestones
     if set(results)!=set(algorithms):
         raise ValueError('The requested set of completed shared policies is missing or inconsistent')
     return results
@@ -497,20 +504,44 @@ def verify_replay_rewards(run, manifest):
         raise ValueError('Unrecognized replay buffer')
     with source.open('rb') as f:
         buffer=pickle.load(f)
-    cursor=0; maximum=0.
+    cursor=0; maximum=0.; precision_checks=0
     with (run/'episode_returns.csv').open(newline='',encoding='utf-8') as file:
         for episode in csv.DictReader(file):
             directory=run/'solver_train'/f'episode_{int(episode["episode"]):06d}'
             with (directory/'decision_reward.csv').open(newline='',encoding='utf-8') as f:
-                expected=np.array([float(r['decision_reward']) for r in csv.DictReader(f)],dtype=np.float32)
+                decisions=list(csv.DictReader(f))
+            expected=np.array([float(r['decision_reward']) for r in decisions],dtype=np.float32)
             end=cursor+int(episode['decisions'])
             actual=buffer.rewards[cursor:end,0]
             terminal=buffer.dones[cursor:end,0]
             # decision_reward.csv uses six significant digits; the bridge response
             # sent to SB3 retains higher precision before the float32 conversion.
-            if (len(expected)!=end-cursor or not np.allclose(actual,expected,rtol=5e-6,atol=1e-9) or
+            if (len(expected)!=end-cursor or
                 not len(terminal) or terminal[-1]!=1 or np.any(terminal[:-1])):
                 raise ValueError(f'Replay data differs from the native decision ledger: {directory}')
+            rounded=~np.isclose(actual,expected,rtol=5e-6,atol=1e-9)
+            if rounded.any():
+                # A float32 conversion can push a value just outside the decimal
+                # report tolerance. Check it against the full-precision native steps.
+                from report import control_trace
+
+                losses=control_trace(directory/'bridge_trace.csv')['reward_total_loss']
+                offsets=np.r_[0,np.cumsum([int(r['steps'])-int(r['failed']) for r in decisions])]
+                if offsets[-1]!=len(losses):
+                    raise ValueError(f'Decision ledger does not cover the native step losses: {directory}')
+                for idx in np.flatnonzero(rounded):
+                    block=losses[offsets[idx]:offsets[idx+1]]
+                    item=decisions[idx]
+                    full=-block.sum()/max(1,len(block))-float(item['qp_penalty'])-float(item['terminal_penalty'])
+                    restored=np.float32(full)
+                    if not np.isfinite([full,restored,actual[idx]]).all():
+                        raise ValueError(f'Nonfinite reward in decision ledger: {directory}, {idx}')
+                    half_quantum=.5*10.**(np.floor(np.log10(abs(full)))-5) if full else 0.
+                    display_gap=abs(full-float(item['decision_reward']))
+                    if (display_gap>half_quantum+2*abs(np.spacing(full)) or
+                            abs(restored-actual[idx])>abs(np.spacing(restored))):
+                        raise ValueError(f'Replay reward differs from full-precision steps: {directory}, {idx}')
+                    precision_checks+=1
             if manifest.get('replay_sampling')=='case_balanced_replay_v1':
                 with (directory/'bridge_trace.csv').open(newline='',encoding='utf-8') as raw:
                     steps=list(csv.DictReader(raw))
@@ -531,6 +562,8 @@ def verify_replay_rewards(run, manifest):
     if cursor!=buffer.size() or cursor!=data['collected_decisions']:
         raise ValueError('The native decision ledger does not cover the whole persisted replay buffer')
     audit=dict(samples=cursor,max_reward_abs_difference_float32=maximum)
+    if precision_checks:
+        audit['verified_from_full_precision_steps']=precision_checks
     if manifest.get('replay_sampling')=='case_balanced_replay_v1':
         audit['case_balanced_replay']=buffer.sampling_audit()
     return audit

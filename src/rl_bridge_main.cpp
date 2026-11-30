@@ -140,6 +140,7 @@ public:
                   "front_lateral_force_n,rear_lateral_force_n,actual_steer_rad,reference_curvature_inv_m,"
                   "front_lagged_slip_rad,rear_lagged_slip_rad,e_heading_rad,e_course_rad,e_yaw_rate_radps,reward_y_loss,reward_heading_loss,reward_course_loss,action_np_normalized,action_q_y_normalized,action_q_psi_normalized,action_r_delta_normalized,target_np,target_q_y,target_q_psi,target_r_delta,reward_peak_loss,reward_growth_loss,reward_steering_loss,reward_parameter_switch_loss,reward_safety_loss,reward_other_loss,reward_total_loss,reward_step,reward_wave_tracking_loss,reward_wave_peak_loss";
         if (cfg_.rl.reward.phaseBalance()) trace_ << ",previous_x_m";
+        if (cfg_.rl.reward.constrainedPhaseBalance()) trace_ << ",reward_wave_constraint_loss";
         trace_ << '\n';
     }
 
@@ -275,6 +276,7 @@ public:
                        << ',' << terms.other << ',' << terms.total() << ',' << row.reward
                        << ',' << terms.wave_tracking << ',' << terms.wave_peak;
                 if (cfg_.rl.reward.phaseBalance()) trace_ << ',' << before.x;
+                if (cfg_.rl.reward.constrainedPhaseBalance()) trace_ << ',' << terms.wave_constraint;
                 trace_ << '\n';
             } catch (const std::exception& e) {
                 std::cerr << "BRIDGE_STEP_FAILURE " << e.what() << '\n';

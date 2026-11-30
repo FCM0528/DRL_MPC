@@ -254,12 +254,27 @@ def train_all6(path, algorithm, bridge, destination):
         def __init__(self, env):
             super().__init__()
             self.env=env
+            self.pending=None
+            self.saved={}
+
+        def _on_rollout_start(self):
+            # With one gradient step per decision, this is the first hook after the
+            # terminal transition was stored and the milestone update completed.
+            if self.pending is not None:
+                episode,decisions=self.pending
+                target=root/'milestones'/f'episode_{episode}.zip'
+                self.model.save(target)
+                self.saved[str(episode)]=dict(decisions=decisions,sha256=sha(target))
+                self.pending=None
 
         def _on_step(self):
             schedule=self.env.case_schedule
-            if self.locals['dones'][0] and schedule.completed % 60==0:
-                print(f'{algorithm} completed={schedule.completed}/{len(schedule.sequence)} '
-                      f'decisions={self.num_timesteps}',flush=True)
+            if self.locals['dones'][0]:
+                if schedule.completed % 60==0:
+                    print(f'{algorithm} completed={schedule.completed}/{len(schedule.sequence)} '
+                          f'decisions={self.num_timesteps}',flush=True)
+                if schedule.completed in milestones and str(schedule.completed) not in self.saved:
+                    self.pending=(schedule.completed,self.num_timesteps)
             if not schedule.finished:
                 if self.model.replay_buffer.size()==self.model.buffer_size:
                     raise RuntimeError('Replay capacity exhausted before completing all case quotas')
@@ -277,9 +292,19 @@ def train_all6(path, algorithm, bridge, destination):
 
     path=Path(path).resolve(strict=True)
     lock,dataset,_=load_study(path,bridge=bridge)
+    if (lock.get('reward_scheme')=='joint_tracking_wave_balance_v4' and
+            lock.get('wave_constraint_basis')!='neutral_distance_quadrature_v1'):
+        raise ValueError('Targeted v4 requires Neutral references in the same station quadrature')
     root=Path(destination).resolve(); root.mkdir(parents=True,exist_ok=False)
+    milestones=tuple(lock.get('episode_milestones',()))
+    if milestones!=tuple(sorted(set(milestones))) or any(not 0<e<6*lock['episodes_per_case'] for e in milestones):
+        raise ValueError('Intermediate snapshots must be unique completed episode counts before final')
+    if milestones:
+        (root/'milestones').mkdir()
     settings=load_training_settings(lock['training_config'],lock.get('training_overrides',{}).get(algorithm,()))
     settings['buffer_size']=lock['replay_buffer_size']
+    if milestones and (settings['gradient_steps']!=1 or settings['train_freq']!=1):
+        raise ValueError('Exact milestone snapshots require one learner update per decision')
     ordered=[(dataset['scenarios'][key]['physical_signature'],key) for key in dataset['train_scenarios']]
     cases={}
     for sig,key in ordered:
@@ -326,10 +351,12 @@ def train_all6(path, algorithm, bridge, destination):
     model=TRAINING_ALGORITHMS[algorithm]('MlpPolicy',env,**kwargs)
     prepare_online_training(model,settings['learning_starts'])
     model.set_logger(configure(str(root/'training_logs'),['csv','tensorboard']))
+    completion=CompletionCallback(raw)
     try:
         model.learn(total_timesteps=model.buffer_size+1,callback=[CheckpointCallback(
-            save_freq=lock['checkpoint_interval'],save_path=str(root/'checkpoints')),CompletionCallback(raw)])
-        if not raw.case_schedule.finished or model.replay_buffer.size()!=model.num_timesteps:
+            save_freq=lock['checkpoint_interval'],save_path=str(root/'checkpoints')),completion])
+        if (not raw.case_schedule.finished or model.replay_buffer.size()!=model.num_timesteps or
+                set(completion.saved)!=set(map(str,milestones))):
             raise ValueError('Online collection finished without the exact case quotas and replay reconciliation')
         model.train(gradient_steps=settings['gradient_steps'],batch_size=settings['batch_size'])
         model.dump_logs()
@@ -346,6 +373,8 @@ def train_all6(path, algorithm, bridge, destination):
         raise ValueError('Case ledger does not account for every stored training transition')
     manifest['completed_episodes']=sum(c['completed'] for c in exposure.values())
     manifest['final_model_sha256']=sha(root/'final_model.zip')
+    if milestones:
+        manifest['milestones']=completion.saved
     manifest['evidence_sha256']={name:sha(root/name) for name in (
         'completion_schedule.json','episode_returns.csv','training_exposure.csv','train_monitor.csv',
         'training_logs/progress.csv','solver_train/episode_outcomes.jsonl','solver_train/episode_scenarios.jsonl')}

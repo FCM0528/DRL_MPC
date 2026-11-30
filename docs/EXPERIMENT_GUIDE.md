@@ -440,3 +440,36 @@ uv @p python/report.py --phase-study $r --out "reports/all6_phase_aware_balanced
 动作范围 A 用三基线最小值的 0.8 倍及最大值的 1.25 倍作对数映射边界。旧 v2 对真实权重变化的惩罚用本配置的对数跨度归一，该跨度随动作范围变化，奖励公式和系数保持固定。B 保留前 20 项，再增加横向误差变化率、Ay、两波段进度及 0.25/0.85 s 有符号预瞄曲率。C 用距离增量及波段长度归一，累计两段绝对、平方误差及峰值，只扣除累计损失的增量。峰值项同时覆盖各段峰值的增量及两段最差峰值的增量。折扣补偿只作用于波段累计惩罚。策略观测包含六项累计量、站位及决策进度，保持航向、转向、QP 和终止机制，并加入临近 Ay、Beta 门槛的平滑项。D 每批 256 条先均分六工况，剩余位置随机分配，保存请求动作与真实工况、区段。均匀对照的抽样概率来自历史池比例。
 
 MPC 预测诊断记录当前 QP 已投影的转向计划下的线性化状态预测。从同一决策站位对齐未来真实 CarSim 控制样本。报告同时给出计划转向与后续实际命令差，用于区分一步模型残差和长时域重规划影响。分段固定目标只产生诊断轨迹，未写入训练经验池。seed 43 双方复核通过后才启动正式训练。在缺少独立开发工况时，正式报告使用 final 作为训练内诊断。
+
+## 双波段 v4 定向实验
+
+先复用冻结模型和对应哈希的旧桥接程序，按统一进度回放历史检查点。新 v3、v4 使用同一个新 Release，标准 DDPG、TD3、TQC 共享 Seed 42 和排程。两组均从空经验池连续训练至每工况 500 个完赛回合。600、1,800 快照保存于对应真实决策更新之后，3,000 使用 final。六个工况均属于训练范围。
+
+```powershell
+$env:OMP_NUM_THREADS='1'
+$env:MKL_NUM_THREADS='1'
+$env:OPENBLAS_NUM_THREADS='1'
+$env:PYTHONDONTWRITEBYTECODE='1'
+$p=@('run','--offline','--no-project','--with-requirements','python/requirements.txt','python')
+$old='D:/DRL_MPC_runs/all6_baseline_first_drl_20261123_205951/study_lock.json'
+$kept='D:/DRL_MPC_runs/all6_fast_adaptation_drl_20261125_192650/pilots/weight/w1p30_np2/study_lock.json'
+$phase='D:/DRL_MPC_runs/all6_phase_aware_balanced_drl_20261128_093320/sequence/C/trial/study_lock.json'
+$stamp=Get-Date -Format yyyyMMdd_HHmmss
+$root="D:/DRL_MPC_runs/all6_targeted_tracking_drl_$stamp"
+$bridge='out/python-targeted-calibrated-build/Release/MPC_RL_Bridge.exe'
+$fixed='out/python-targeted-calibrated-build/Release/MPC_DoubleLaneChange.exe'
+
+uv @p python/targeted_tracking.py --history $old $kept $phase out/python-rl-build/Release/MPC_RL_Bridge.exe out/python-phase-build/Release/MPC_RL_Bridge.exe --out "$root/history"
+if($LASTEXITCODE -ne 0){throw 'Historical checkpoint replay failed'}
+uv @p python/targeted_tracking.py --diagnose "$root/history" --out "$root/history_diagnostics"
+if($LASTEXITCODE -ne 0){throw 'Historical critic audit failed'}
+uv @p python/targeted_tracking.py --reward $kept $phase $bridge $fixed --out "$root/reward" --train
+if($LASTEXITCODE -ne 0){throw 'Locked v3/v4 trial failed'}
+uv @p python/targeted_tracking.py --diagnose "$root/reward/milestone_replay" --out "$root/matched_diagnostics"
+if($LASTEXITCODE -ne 0){throw 'Matched critic audit failed'}
+uv @p python/report.py --targeted-study $root --out "reports/all6_targeted_tracking_drl_$stamp"
+```
+
+带 `--train` 的调用先独立复算真实存档，并执行六工况零动作及阶跃。通过门槛后开始连续训练。保留旧二进制供历史哈希验证。新源码使用 CMake 独立构建到 `out/python-targeted-calibrated-build`。复用本轮已经启动的同预算 v3 时，用 `--reuse-v3 LOCK BRIDGE DRIVER_EXIT` 冻结原锁及二进制，将新结果写入 `reward_calibrated`。v4 提升门槛记录在实验的 `protocol.json`。主报告的五控制器图只使用 `decision.json` 选出的冻结方案。学习曲线以实际快照完成的 Episode 为横坐标。TQC 的 `drop=1/2/3` 列表示同一冻结网络上的截断读数。Critic 与确定性轨迹的实际折扣回报差是诊断信号，TQC 还含熵目标和策略采样差异。
+
+如果两组训练已完成而审计在最终回放前中断，使用 `python/targeted_tracking.py --finish V3_LOCK V4_LOCK V3_BRIDGE V4_BRIDGE --out REWARD_ROOT` 核验并回放已保存模型。该入口复用通过哈希检查的成品。遇到未完成的回放目录时，使用独立的 `replay_verified` 目录。六位有效数字的决策日志处于 float32 舍入边界时，用全精度原生步损失复算、核对实际经验池及日志的舍入区间。

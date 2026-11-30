@@ -34,7 +34,8 @@ class CarSimMPCEnv(gym.Env):
         if self.observation_profile not in dimensions:
             raise ValueError(f"Unknown observation profile: {self.observation_profile}")
         self.reward_profile = resolve_config_value(self.config,"rl_reward","mode","legacy")
-        self._observation_size = dimensions[self.observation_profile] + 8*(self.reward_profile=="joint_tracking_wave_balance_v3")
+        cumulative = self.reward_profile in ("joint_tracking_wave_balance_v3", "joint_tracking_wave_balance_v4")
+        self._observation_size = dimensions[self.observation_profile] + 8*cumulative
         self.observation_space = spaces.Box(
             -np.inf, np.inf, shape=(self._observation_size,), dtype=np.float32
         )

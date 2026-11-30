@@ -296,14 +296,16 @@ def reward_terms(data, config, max_steer, *, lookup=resolve_config_value):
         tracking,peak=wave_terms(data,bounds,[r('wave_rmse_1_m'),r('wave_rmse_2_m')],
             [r('wave_peak_1_m'),r('wave_peak_2_m')],(r('w_wave_tracking'),r('w_wave_peak')))
         terms.update(wave_tracking=tracking,wave_peak=peak)
-    elif mode=='joint_tracking_wave_balance_v3':
+    elif mode in ('joint_tracking_wave_balance_v3','joint_tracking_wave_balance_v4'):
         from phase_reward import phase_reward_terms
 
         bounds=[r(f'wave_{key}_m') for key in ('start','split','end')]
         refs=[[r(f'wave_{kind}_{i}_m') for i in (1,2)] for kind in ('mae','rmse','peak')]
         decision_steps=int(lookup(config,'rl','decision_steps'))
         gamma=float(lookup(config,'rl','discount_gamma'))
-        phase=phase_reward_terms(data,bounds,refs,decision_steps,gamma)
+        weights=[r('wave_constraint_'+key) for key in ('peak','mae','rmse')] if mode.endswith('_v4') else None
+        scales=[[r(f'wave_constraint_{kind}_scale_{i}') for i in (1,2)] for kind in ('mae','rmse')] if weights else ((1.,1.),(1.,1.))
+        phase=phase_reward_terms(data,bounds,refs,decision_steps,gamma,weights,scales=scales)
         within=(data['x_m']>=bounds[0])&(data['x_m']<=bounds[-1])
         for key in ('y','peak'):
             terms[key]=np.where(within,0.,terms[key])

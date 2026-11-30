@@ -94,6 +94,13 @@ void overrideConfig(AppConfig& c, const std::string& qualified_key,
     if (key == "rl_reward.wave_peak_2_m") { c.rl.reward.wave_peak_refs[1] = readDouble(value, key); return; }
     if (key == "rl_reward.wave_mae_1_m") { c.rl.reward.wave_mae_refs[0] = readDouble(value, key); return; }
     if (key == "rl_reward.wave_mae_2_m") { c.rl.reward.wave_mae_refs[1] = readDouble(value, key); return; }
+    if (key == "rl_reward.wave_constraint_peak") { c.rl.reward.wave_constraint_weights[0] = readDouble(value, key); return; }
+    if (key == "rl_reward.wave_constraint_mae") { c.rl.reward.wave_constraint_weights[1] = readDouble(value, key); return; }
+    if (key == "rl_reward.wave_constraint_rmse") { c.rl.reward.wave_constraint_weights[2] = readDouble(value, key); return; }
+    if (key == "rl_reward.wave_constraint_mae_scale_1") { c.rl.reward.wave_constraint_mae_scale[0] = readDouble(value, key); return; }
+    if (key == "rl_reward.wave_constraint_mae_scale_2") { c.rl.reward.wave_constraint_mae_scale[1] = readDouble(value, key); return; }
+    if (key == "rl_reward.wave_constraint_rmse_scale_1") { c.rl.reward.wave_constraint_rmse_scale[0] = readDouble(value, key); return; }
+    if (key == "rl_reward.wave_constraint_rmse_scale_2") { c.rl.reward.wave_constraint_rmse_scale[1] = readDouble(value, key); return; }
     if (key == "rl_reward.w_wave_tracking") { c.rl.reward.w_wave_tracking = readDouble(value, key); return; }
     if (key == "rl_reward.w_wave_peak") { c.rl.reward.w_wave_peak = readDouble(value, key); return; }
     // Read archived INIs without restoring retired options.
@@ -461,6 +468,10 @@ void validateConfig(const AppConfig& c) {
             !std::all_of(r.wave_rmse_refs.begin(), r.wave_rmse_refs.end(), valid) ||
             !std::all_of(r.wave_peak_refs.begin(), r.wave_peak_refs.end(), valid) ||
             (r.phaseBalance() && !std::all_of(r.wave_mae_refs.begin(), r.wave_mae_refs.end(), valid)) ||
+            (r.constrainedPhaseBalance() &&
+             (!std::all_of(r.wave_constraint_weights.begin(), r.wave_constraint_weights.end(), valid) ||
+              !std::all_of(r.wave_constraint_mae_scale.begin(), r.wave_constraint_mae_scale.end(), valid) ||
+              !std::all_of(r.wave_constraint_rmse_scale.begin(), r.wave_constraint_rmse_scale.end(), valid))) ||
             !valid(r.w_wave_tracking) || !valid(r.w_wave_peak))
             throw std::invalid_argument("Invalid wave-balance reward parameters");
     }
@@ -707,6 +718,15 @@ std::string configToIni(const AppConfig& c) {
         if (c.rl.reward.phaseBalance()) {
             out << "wave_mae_1_m = " << c.rl.reward.wave_mae_refs[0] << '\n';
             out << "wave_mae_2_m = " << c.rl.reward.wave_mae_refs[1] << '\n';
+        }
+        if (c.rl.reward.constrainedPhaseBalance()) {
+            out << "wave_constraint_peak = " << c.rl.reward.wave_constraint_weights[0] << '\n';
+            out << "wave_constraint_mae = " << c.rl.reward.wave_constraint_weights[1] << '\n';
+            out << "wave_constraint_rmse = " << c.rl.reward.wave_constraint_weights[2] << '\n';
+            for (std::size_t i=0; i<2; ++i) {
+                out << "wave_constraint_mae_scale_" << i+1 << " = " << c.rl.reward.wave_constraint_mae_scale[i] << '\n';
+                out << "wave_constraint_rmse_scale_" << i+1 << " = " << c.rl.reward.wave_constraint_rmse_scale[i] << '\n';
+            }
         }
         out << "w_wave_tracking = " << c.rl.reward.w_wave_tracking << '\n';
         out << "w_wave_peak = " << c.rl.reward.w_wave_peak << '\n';

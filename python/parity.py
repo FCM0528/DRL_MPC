@@ -118,14 +118,14 @@ def check_neutral_parity(bridge, controller, config, simfile, output, blocks=10,
         if penalize_qp:
             failed_solves = sum(not int(row["qp_converged"]) for row in block)
             expected -= qp_penalty * failed_solves / (1 if tracking_v2 else len(block))
-        if mode != 'joint_tracking_wave_balance_v3':
+        if mode not in ('joint_tracking_wave_balance_v3','joint_tracking_wave_balance_v4'):
             _close(reward, expected, "block reward", b, 1e-5)
     loss = "squared_lateral" if squared_lateral else "negative_log1p"
     version = "tracking_v2_" + loss if tracking_v2 else (
         "squared_lateral_v1" if squared_lateral else "negative_log1p_v3")
     if mode in ("joint_tracking", "joint_tracking_wave_balance"):
         version = mode + "_v1"
-    elif mode in ('joint_tracking_wave_balance_v2','joint_tracking_wave_balance_v3'):
+    elif mode in ('joint_tracking_wave_balance_v2','joint_tracking_wave_balance_v3','joint_tracking_wave_balance_v4'):
         version = mode
     elif effective.getfloat("rl_reward", "w_lateral_growth", fallback=0.0) > 0:
         version += "_lateral_growth"

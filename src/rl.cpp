@@ -83,7 +83,15 @@ void PhaseRewardProgress::update(JointRewardTerms& t, const RlConfig& config, do
     const double old_worst = maximum(absolute_), old_peak = maximum(peak_);
     const double old_peak_sum = peak_[0]+peak_[1];
     double linear = 0., quadratic = 0.;
+    double constraint_increment = 0.;
+    const auto waveConstraint = [&](std::size_t i) {
+        const auto squareExcess = [](double ratio) { return std::pow(std::max(0.,ratio-1.),2); };
+        return r.wave_constraint_weights[0]*squareExcess(peak_[i]) +
+               r.wave_constraint_weights[1]*squareExcess(absolute_[i]/r.wave_constraint_mae_scale[i]) +
+               r.wave_constraint_weights[2]*squareExcess(std::sqrt(squared_[i])/r.wave_constraint_rmse_scale[i]);
+    };
     for (std::size_t i = 0; i < 2; ++i) {
+        const double before = r.constrainedPhaseBalance() ? waveConstraint(i) : 0.;
         const double span = b[i+1] - b[i];
         const double dx = std::max(0., std::min(x,b[i+1])-std::max(previous_x,b[i]));
         const double a = std::abs(ey)/r.wave_mae_refs[i] * dx/span;
@@ -94,6 +102,7 @@ void PhaseRewardProgress::update(JointRewardTerms& t, const RlConfig& config, do
         quadratic += s;
         if (x >= b[i] && (i == 0 ? x < b[i+1] : x <= b[i+1]))
             peak_[i] = std::max(peak_[i], std::abs(ey)/r.wave_peak_refs[i]);
+        if (r.constrainedPhaseBalance()) constraint_increment += waveConstraint(i)-before;
     }
     if (x >= b[0] && x <= b[2]) {
         t.lateral = 0.;
@@ -102,6 +111,7 @@ void PhaseRewardProgress::update(JointRewardTerms& t, const RlConfig& config, do
     const double scale = 20. * config.decision_steps * std::pow(config.discount_gamma, -decision);
     t.wave_tracking = scale * (.25*linear + .075*quadratic + .25*(maximum(absolute_)-old_worst));
     t.wave_peak = scale * (.15*(peak_[0]+peak_[1]-old_peak_sum) + .20*(maximum(peak_)-old_peak));
+    t.wave_constraint = scale*constraint_increment;
     const auto nearLimit = [](double value, double limit) {
         return std::pow(std::max(0.,(std::abs(value)/limit-.8)/.2),2);
     };

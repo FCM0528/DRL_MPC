@@ -672,6 +672,28 @@ void testRlModule() {
             std::all_of(phase_obs.begin()+20,phase_obs.end(),[](double x) { return std::isfinite(x); }) &&
             phase_obs[22] == .5 && phase_obs[23] == 0.,
             "Phase preview retains all 20 preceding inputs and uses current station only");
+    RlConfig wave_config;
+    wave_config.decision_steps = 2;
+    wave_config.reward.wave_bounds = {0.,2.,4.};
+    wave_config.reward.wave_mae_refs = wave_config.reward.wave_peak_refs = wave_config.reward.wave_rmse_refs = {1.,1.};
+    wave_config.reward.wave_constraint_weights = {.25,.30,.10};
+    wave_config.reward.mode = "joint_tracking_wave_balance_v4";
+    PhaseRewardProgress constrained, original;
+    auto original_config = wave_config;
+    original_config.reward.mode = "joint_tracking_wave_balance_v3";
+    double undiscounted_penalty = 0.;
+    for (int i=0; i<4; ++i) {
+        JointRewardTerms old_terms, new_terms;
+        const double ey = i<2 ? .5 : 2.;
+        original.update(old_terms,original_config,i,i+1,ey,0.,0.,i/2);
+        constrained.update(new_terms,wave_config,i,i+1,ey,0.,0.,i/2);
+        require(std::abs(new_terms.total()-new_terms.wave_constraint-old_terms.total())<1e-12 &&
+                (i<2 ? new_terms.wave_constraint==0. : new_terms.wave_constraint>0.),
+                "Wave constraint charges only realized exceedance without changing the v3 terms");
+        undiscounted_penalty += new_terms.wave_constraint*std::pow(wave_config.discount_gamma,i/2)/40.;
+    }
+    require(std::abs(undiscounted_penalty-.65)<1e-12,
+            "The second wave has independent peak, MAE and RMSE charges with no duplicate peak");
     preview_config.observation_profile = "road_preview";
     require(makeRoadPreviewObservation(state, reference, dry, config.distance_m,
                 config.mpc, preview_config, neutral.np, 0.0).size() == 12,

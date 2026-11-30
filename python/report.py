@@ -2602,8 +2602,7 @@ def render_phase_study(source, output):
             raise ValueError('Formal study requires an unchanged, confirmed environment')
     else:
         formal=None
-    main_trial=Path(formal['study'] if formal else seed42_retained if seed42_retained!=incumbent else
-                    next((stage['trial'] for stage in reversed(stages) if stage.get('trial')),incumbent))
+    main_trial=Path(formal['study'] if formal else retained)
     render_all6(main_trial,main_trial.parent/'replay',output)
     index=(output/'index.html').read_text(encoding='utf-8')
     summary=read_json(output/'summary.json')
@@ -2747,6 +2746,179 @@ def render_phase_study(source, output):
     return output/'index.html'
 
 
+TRACKING_GRIDS=(('peak_y_m','mae_y_m','rmse_y_m'),('peak1','mae1','rmse1'),('peak2','mae2','rmse2'))
+
+
+def render_checkpoint_convergence(rows, output, retained_cohort):
+    from evaluate import write_rows
+    from fast_adaptation import ALGORITHMS
+    from paper_style import configure,demo_line,finish
+
+    configure()
+    for folder in ('figures','audit/ablations'):
+        (output/folder).mkdir(parents=True,exist_ok=True)
+    paths={}; tables=[]
+    for cohort in sorted({row['cohort'] for row in rows}):
+        stage=[row for row in rows if row['cohort']==cohort]
+        fig,axes=plt.subplots(3,3,figsize=(10.2,7.2))
+        for i,keys in enumerate(TRACKING_GRIDS):
+            for j,key in enumerate(keys):
+                ax=axes[i,j]
+                for algo in ALGORITHMS:
+                    curve=[]
+                    for point in sorted({int(row['milestone']) for row in stage}):
+                        selected=[r for r in stage if int(r['milestone'])==point and r['algorithm']==algo]
+                        if len(selected)!=6 or len({r['scenario_id'] for r in selected})!=6:
+                            raise ValueError('Every checkpoint requires six CarSim case metrics')
+                        mean=float(np.mean([float(r[key]) for r in selected]))
+                        steps=int(selected[0]['completed_at_checkpoint'])
+                        curve.append((steps,mean))
+                        tables.append(dict(cohort=cohort,algorithm=algo,requested_episode=point,
+                            actual_completed_episodes=steps,actual_decisions=int(selected[0]['decision']),metric=key,
+                            six_case_mean_m=mean,all_safe=all(r['legal']=='True' for r in selected)))
+                    demo_line(ax,algo,[point[0] for point in curve],[point[1] for point in curve])
+                ax.set(title=f'{("Full","Wave 1","Wave 2")[i]} {("Peak","MAE","RMSE")[j]}',
+                       xlabel='Episode' if i==2 else None,ylabel='Error (m)' if j==0 else None)
+                ax.grid(alpha=.2)
+        handles,labels=axes[0,0].get_legend_handles_labels()
+        fig.legend(handles,labels,loc='upper center',ncol=3,frameon=False)
+        path=Path('figures' if cohort==retained_cohort else 'audit/ablations')/f'convergence_{cohort}'
+        fig.tight_layout(rect=(0,0,1,.94))
+        finish(fig,output/path,layout=False)
+        paths[cohort]=path.as_posix()
+    write_rows(output/'checkpoint_convergence.csv',tables)
+    return paths
+
+
+def render_targeted_study(source, output):
+    """Render the selected shared policy and archive the common-control comparisons."""
+    import shutil
+    from dataset_manager import read_json,sha,write_json
+    from evaluate import write_rows
+    from fast_adaptation import ALGORITHMS,ERRORS,read_rows
+    from paper_style import configure,demo_line,finish
+
+    source,output=Path(source).resolve(strict=True),Path(output).resolve()
+    calibrated=source/'reward_calibrated'
+    reward=calibrated if (calibrated/'decision.json').is_file() else source/'reward'
+    protocol=read_json(reward/'protocol.json')
+    decision=read_json(reward/'decision.json')
+    selected=Path(decision['selected'])
+    retained=Path(protocol['retained'])
+    v4=Path(decision['candidate_v4'])
+    expected=v4 if decision['promoted'] else retained
+    if selected!=expected or any(sha(decision[k])!=decision[k+'_sha256']
+            for k in ('selected','matched_v3','candidate_v4')) or sha(retained)!=protocol['retained_sha256']:
+        raise ValueError('Report selection differs from the sealed final decision')
+    render_all6(selected,decision.get('selected_replay',selected.parent/'replay'),output)
+    configure()
+    audit=output/'audit'
+    archive=audit/'ablations'
+    archive.mkdir()
+    phase_root=Path(protocol['prior_c']).parents[3]
+    for name in ('envelope','sequence'):
+        shutil.copy2(phase_root/name/'progress.json',archive/f'prior_{name}_progress.json')
+    controls=('weak_mpc','neutral_mpc',*ALGORITHMS)
+    retained_cohort='v4_3000' if decision['promoted'] else 'retained600'
+    checkpoint_rows=[]
+    for label,folder in (('historical',source/'history'),('matched_reward',reward/'milestone_replay')):
+        lock=read_json(folder/'replay_lock.json')
+        for name,key in (('checkpoint_metrics.csv','metrics_sha256'),('peak_events.csv','peak_events_sha256'),
+                         ('protocol.json','protocol_sha256')):
+            if sha(folder/name)!=lock[key]:
+                raise ValueError('Changed checkpoint replay archive')
+            shutil.copy2(folder/name,archive/f'{label}_{name}')
+        for row in read_rows(folder/'checkpoint_metrics.csv'):
+            if sha(row['trace'])!=row['trace_sha256']:
+                raise ValueError('Changed CarSim replay trace')
+            checkpoint_rows.append(row)
+    for name in ('protocol.json','decision.json','reward_offline.csv','constraint_references.json'):
+        shutil.copy2(reward/name,archive/name)
+    for label in ('v3','v4'):
+        for name in ('preflight.csv','reward_numeric_audit.csv','phase_observation_audit.csv'):
+            shutil.copy2(reward/label/name,archive/f'{label}_{name}')
+    for folder in (source/'history_diagnostics',source/'matched_diagnostics'):
+        if folder.is_dir():
+            shutil.copytree(folder,archive/folder.name)
+
+    convergence=render_checkpoint_convergence(checkpoint_rows,output,retained_cohort)
+
+    metrics=read_rows(output/'metrics.csv')
+    fixed=read_rows(output/'baseline_metrics.csv')
+    order=sorted({(float(r['speed_kmh']),float(r['road_mu']),r['scenario_id']) for r in metrics})
+    labels=[f'{speed:g}\nμ={mu:g}' for speed,mu,_ in order]
+    by={(r['scenario_id'],r['controller']):r for r in metrics}
+    for r in fixed:
+        by.setdefault((r['scenario_id'],r['controller']+'_mpc'),r)
+    fig,axes=plt.subplots(1,3,figsize=(10.4,3.2))
+    for ax,key,title in zip(axes,TRACKING_GRIDS[0],('Peak','MAE','RMSE'),strict=True):
+        for ctrl in controls:
+            demo_line(ax,ctrl,np.arange(len(order)),[float(by[case,ctrl][key]) for _,_,case in order])
+        ax.set(title=title,xlabel='Speed (km/h)',ylabel='Lateral error (m)' if key=='peak_y_m' else None,
+               xticks=np.arange(len(order)),xticklabels=labels)
+        ax.grid(alpha=.2)
+    handles,labels=axes[0].get_legend_handles_labels()
+    fig.legend(handles,labels,loc='upper center',ncol=5,frameon=False)
+    fig.tight_layout(rect=(0,0,1,.89))
+    finish(fig,output/'figures'/'full_lateral_metrics',layout=False)
+
+    field_set={metric for row in TRACKING_GRIDS for metric in row}
+    rankings=[r for r in read_rows(output/'algorithm_ranking_by_case.csv') if r['metric'] in field_set]
+    case_counts=[]; baseline_rows=[]; portfolio=[]
+    for speed,mu,case in order:
+        ranks=[r for r in rankings if r['scenario_id']==case]
+        case_counts.append(dict(scenario_id=case,speed_kmh=speed,road_mu=mu,
+            strict=sum(r['hypothesis_supported']=='True' for r in ranks),
+            tqc_first=sum(r['tqc_first']=='True' for r in ranks),
+            td3_beats_ddpg=sum(float(r['td3'])<float(r['ddpg']) for r in ranks),
+            failed_metrics=', '.join(r['metric'] for r in ranks if r['hypothesis_supported']!='True')))
+        for algorithm in ALGORITHMS:
+            for role in ('weak_mpc','neutral_mpc','strong_mpc'):
+                for key in ERRORS:
+                    value=float(by[case,algorithm][key]); reference=float(by[case,role][key])
+                    baseline_rows.append(dict(scenario_id=case,speed_kmh=speed,road_mu=mu,algorithm=algorithm,
+                        baseline=role,metric=key,error=value,reference=reference,ratio=value/reference))
+    for algo in ALGORITHMS:
+        rows=[by[case,algo] for _,_,case in order]
+        ratios=[r for r in baseline_rows if r['algorithm']==algo and r['baseline']=='neutral_mpc']
+        portfolio.append(dict(algorithm=algo,mean_peak_m=float(np.mean([float(r['peak_y_m']) for r in rows])),
+            mean_mae_m=float(np.mean([float(r['mae_y_m']) for r in rows])),
+            worst_lateral_ratio=max(r['ratio'] for r in ratios if r['metric'] in field_set),
+            dual_wave_cases=sum(all(r['ratio']<1 for r in ratios if
+                r['scenario_id']==case and r['metric'] in ERRORS[:6]) for _,_,case in order)))
+    write_rows(output/'case_ranking_summary.csv',case_counts)
+    write_rows(output/'baseline_comparison.csv',baseline_rows)
+    write_rows(output/'portfolio_metrics.csv',portfolio)
+    metadata=read_json(output/'summary.json')
+    metadata.update(final_decision=decision,strict_total=sum(r['strict'] for r in case_counts),
+        tqc_first=sum(r['tqc_first'] for r in case_counts),td3_beats_ddpg=sum(r['td3_beats_ddpg'] for r in case_counts),
+        lateral_rankings=len(rankings),portfolio=portfolio,case_ranking_summary=case_counts)
+    write_json(output/'summary.json',metadata)
+    links=' · '.join(f'<a href="{path}">{label}</a>' for path,label in (
+        ('case_ranking_summary.csv','各工况排序'),('portfolio_metrics.csv','六工况汇总'),
+        ('baseline_comparison.csv','逐基线比较'),('checkpoint_convergence.csv','统一进度误差'),
+        ('audit/ablations/decision.json','冻结决策'),('audit/ablations/reward_offline.csv','离线奖励复算'),
+        ('audit/ablations/prior_envelope_progress.json','上一轮 A 组'),
+        ('audit/ablations/prior_sequence_progress.json','上一轮 B/C/D 组')))
+    controls_text='v4 正式 final' if decision['promoted'] else '保留的快速执行 final'
+    cohort_links=' · '.join(f'<a href="{path}.png">{name}</a>' for name,path in convergence.items()
+                            if name!=retained_cohort)
+    case_table=''.join(f'<tr><td>{r["speed_kmh"]:g}</td><td>{r["road_mu"]:g}</td><td>{r["strict"]} / 9</td>'
+        +f'<td>{r["tqc_first"]}</td><td>{r["td3_beats_ddpg"]}</td><td>{r["failed_metrics"]}</td></tr>' for r in case_counts)
+    body=f'''<section><h1>六工况横向控制定向实验</h1>
+<p>五控制器主图使用{controls_text}。全部工况均为训练内诊断。横向指标按冻结的 Neutral 参照复算。</p>
+<p>{links}</p><p>54 项严格三级排序 {metadata["strict_total"]} 项。TQC 第一 {metadata["tqc_first"]} 项，TD3 优于 DDPG {metadata["td3_beats_ddpg"]} 项。</p>
+<div class="table"><table><thead><tr><th>km/h</th><th>μ</th><th>严格三级排序</th><th>TQC 第一</th><th>TD3 优于 DDPG</th><th>未达排序的指标</th></tr></thead><tbody>{case_table}</tbody></table></div>
+<figure><img src="figures/full_lateral_metrics.png" alt="Full-track Peak, MAE and RMSE"></figure>
+<figure><img src="{convergence[retained_cohort]}.png" alt="CarSim tracking performance by episode"></figure>
+<details><summary>历史及奖励对照收敛曲线</summary><p>{cohort_links}</p></details></section>'''
+    index=output/'index.html'
+    original=index.read_text(encoding='utf-8')
+    start=original.index('<h1>')
+    index.write_text(original[:start]+body+original[start:],encoding='utf-8')
+    return index
+
+
 def main():
     parser = argparse.ArgumentParser(description="Rebuild training and comparison charts")
     parser.add_argument("evaluation_dir", type=Path, nargs="?")
@@ -2761,6 +2933,7 @@ def main():
     parser.add_argument('--all6-calibration',type=Path,help='Render the independent fixed-baseline stage audit')
     parser.add_argument('--fast-adaptation',type=Path,help='Render the frozen rate and single-factor pilot artifacts')
     parser.add_argument('--phase-study',type=Path,help='Render the sealed phase-aware environment experiment')
+    parser.add_argument('--targeted-study',type=Path,help='Render only the retained targeted tracking policy')
     parser.add_argument('--strong-tuning',type=Path,help='Frozen scenario Strong MPC search and audit; append to the wave report or render alone')
     parser.add_argument("--dataset-manifest", type=Path, default=Path("datasets/carsim/manifests/dataset_v1.json"))
     parser.add_argument('--locked-validation',action='store_true',help='Plot existing evaluate_dual output, with frozen historical 70 km/h metrics')
@@ -2769,7 +2942,12 @@ def main():
     parser.add_argument('--out',type=Path,help='New figure directory for locked validation')
     parser.add_argument('--case',type=int,default=0)
     args = parser.parse_args()
-    if args.phase_study:
+    if args.targeted_study:
+        if not args.out:
+            parser.error('--targeted-study requires --out')
+        print(render_targeted_study(args.targeted_study,args.out))
+        return
+    elif args.phase_study:
         if not args.out:
             parser.error('--phase-study requires --out')
         print(render_phase_study(args.phase_study,args.out))

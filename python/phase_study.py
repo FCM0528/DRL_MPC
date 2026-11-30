@@ -55,7 +55,7 @@ def observation_summary(observations,trajectory,bounds,labels,target,*,phase,cum
         for name,v,limit in zip(names,values[:,20:].T,limits,strict=True)]
 
 
-def build_environment(parent, output, bridge, controller, factor):
+def build_environment(parent, output, bridge, controller, factor, *, constraint_weights=None, constraint_scales=None):
     old,_,base=load_study(parent)
     root=Path(output).resolve(); root.mkdir(parents=True,exist_ok=False)
     cases={}; parity_rows=[]; evidence=[]; audit=[]; phase_audit=[]
@@ -74,6 +74,15 @@ def build_environment(parent, output, bridge, controller, factor):
             delta['rl.observation_profile']='road_preview_phase_v1'
         elif factor=='C':
             delta.update(reward_settings(entry['baselines']['neutral']['metrics']))
+        elif factor=='v4':
+            if old['reward_scheme']!='joint_tracking_wave_balance_v3' or constraint_weights is None or constraint_scales is None:
+                raise ValueError('v4 requires the v3 state and frozen Neutral quadrature references')
+            delta['rl_reward.mode']='joint_tracking_wave_balance_v4'
+            delta.update({f'rl_reward.wave_constraint_{kind}':value for kind,value in
+                          zip(('peak','mae','rmse'),constraint_weights,strict=True)})
+            for kind,scales in zip(('mae','rmse'),constraint_scales[sig],strict=True):
+                delta.update({f'rl_reward.wave_constraint_{kind}_scale_{i}':value
+                              for i,value in enumerate(scales,1)})
         config=ini_delta(original,f'phase_{factor.lower()}_policy.ini',delta) if delta else original
         parity=check_neutral_parity(bridge,controller,config,item['simfile'],directory/'parity',200,require_complete=True)
         trace=directory/'parity'/'bridge'/'episode_000001'/'bridge_trace.csv'
@@ -90,7 +99,8 @@ def build_environment(parent, output, bridge, controller, factor):
         targets.update(lower=np.full(4,-endpoint),upper=np.full(4,endpoint))
         for name,action in targets.items():
             phase=resolve_config_value(config,'rl','observation_profile')=='road_preview_phase_v1'
-            cumulative=resolve_config_value(config,'rl_reward','mode')=='joint_tracking_wave_balance_v3'
+            cumulative=resolve_config_value(config,'rl_reward','mode') in (
+                'joint_tracking_wave_balance_v3','joint_tracking_wave_balance_v4')
             observations=[] if phase or cumulative else None
             result=step_replay(bridge,case,directory/'steps'/name,action,observations=observations)
             row,trajectory=replay_row(result,case,config)
@@ -125,6 +135,9 @@ def build_environment(parent, output, bridge, controller, factor):
     if factor=='C':
         lock['reward_scheme']='joint_tracking_wave_balance_v3'
         lock['observation_dim']=old['observation_dim']+8
+    if factor=='v4':
+        lock.update(reward_scheme='joint_tracking_wave_balance_v4',wave_constraint_weights=constraint_weights,
+                    wave_constraint_basis='neutral_distance_quadrature_v1',wave_constraint_scales=constraint_scales)
     if factor=='D':
         lock['replay_sampling']='case_balanced_replay_v1'
     path=root/'study_lock.json'; write_json(path,lock,exclusive=True)

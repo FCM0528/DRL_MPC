@@ -15,10 +15,13 @@ struct RlRewardConfig {
     bool waveBalance() const {
         return mode == "joint_tracking_wave_balance" || mode == "joint_tracking_wave_balance_v2" || phaseBalance();
     }
-    bool phaseBalance() const { return mode == "joint_tracking_wave_balance_v3"; }
+    bool constrainedPhaseBalance() const { return mode == "joint_tracking_wave_balance_v4"; }
+    bool phaseBalance() const { return mode == "joint_tracking_wave_balance_v3" || constrainedPhaseBalance(); }
     bool jointTracking() const { return mode == "joint_tracking" || waveBalance(); }
     std::array<double,3> wave_bounds{};
     std::array<double,2> wave_rmse_refs{}, wave_peak_refs{}, wave_mae_refs{};
+    std::array<double,3> wave_constraint_weights{}; // Peak, MAE, RMSE
+    std::array<double,2> wave_constraint_mae_scale{1.,1.}, wave_constraint_rmse_scale{1.,1.};
     double w_wave_tracking = 0.0, w_wave_peak = 0.0;
     double w_heading = 1.0;
     double w_course = 0.0;
@@ -101,10 +104,10 @@ struct MpcTuningAction {
 struct JointRewardTerms {
     double lateral = 0, heading = 0, course = 0, peak = 0, growth = 0;
     double steering = 0, parameter_switch = 0, safety = 0, other = 0;
-    double wave_tracking = 0, wave_peak = 0;
+    double wave_tracking = 0, wave_peak = 0, wave_constraint = 0;
     double total() const {
         return lateral + heading + course + peak + growth + steering +
-               parameter_switch + safety + other + wave_tracking + wave_peak;
+               parameter_switch + safety + other + wave_tracking + wave_peak + wave_constraint;
     }
 };
 
