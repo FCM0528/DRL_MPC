@@ -956,6 +956,35 @@ void testMpcConstraints() {
                 mpc.predictedSteeringAt(adjusted.np - 1) == retuned.lastControlMoves().back(),
                 "Changing Np must retain the Nc warm start and update the prediction range");
     }
+    for (int nc = 5; nc <= 13; ++nc) {
+        auto p = config.mpc;
+        p.dt = 0.04;
+        p.np = 20;
+        p.nc = nc;
+        LateralMpc mpc(model, p, ref, tires);
+        VehicleState state;
+        state.x = 20.0;
+        state.vx = model.vx;
+        const auto initial = mpc.control(state, 0.0);
+        require(initial.converged, "Joint-horizon QP failed before resizing Np");
+        const auto warm_start = mpc.lastControlMoves();
+        mpc.setPredictionHorizon(56);
+        require(mpc.hasLastSolution() && mpc.lastControlMoves() == warm_start,
+                "Resizing Np changed the Nc warm start");
+        const auto larger = mpc.control(state, initial.steer, initial.steer);
+        require(larger.converged && mpc.lastControlMoves().size() == static_cast<std::size_t>(nc),
+                "Joint-horizon QP failed after resizing Np");
+        require(mpc.predictedSteeringAt(55) == mpc.lastControlMoves().back(),
+                "Prediction must hold the final control move beyond Nc");
+        for (double value : mpc.predictedStateAt(56, initial.steer))
+            require(std::isfinite(value), "Resized prediction produced a nonfinite state");
+        p.nc = nc == 13 ? 12 : nc + 1;
+        LateralMpc another_episode(model, p, ref, tires);
+        another_episode.adoptPreviousSolution(mpc);
+        require(!another_episode.hasLastSolution() &&
+                another_episode.lastControlMoves().size() == static_cast<std::size_t>(p.nc),
+                "An incompatible warm start crossed control horizons");
+    }
     {
         auto p = config.mpc;
         p.np = 35; p.nc = 5;

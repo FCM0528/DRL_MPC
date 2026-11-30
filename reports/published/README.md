@@ -4,6 +4,7 @@
 
 | 版本 | 报告 | 逐工况排序 | 说明 |
 | --- | --- | --- | --- |
+| 六工况 Np/Nc 联合整定与固定基线 | [HTML](all6_joint_horizon_optimization_20261130_155326/index.html) | [Strong 比较](all6_joint_horizon_optimization_20261130_155326/strong_historical_comparison.csv) | 真实 CarSim 扫描、18 套固定基线复验和六工况零动作一致性。 |
 | 六工况共享策略收敛实验 | [HTML](all6_algorithm_convergence_20261130_093154_verified/index.html) | [CSV](all6_algorithm_convergence_20261130_093154_verified/algorithm_ranking_by_case.csv) | 主图使用各算法 3000 回合 final。包含检查点收敛和独立数值复算。 |
 | 双波段横向定向实验 | [HTML](all6_targeted_tracking_drl_20261128_190331/index.html) | [CSV](all6_targeted_tracking_drl_20261128_190331/algorithm_ranking_by_case.csv) | 主图使用实际保留的快速执行模型。v3、v4 同预算对照见审计附录。 |
 | 阶段感知与均衡回放消融 | [HTML](all6_phase_aware_balanced_drl_20261128_093320/index.html) | [CSV](all6_phase_aware_balanced_drl_20261128_093320/algorithm_ranking_by_case.csv) | 原报告主图来自 D 组均衡回放候选。D 组未纳入保留方案。 |

@@ -2,5 +2,10 @@
   "report_id": "all6_algorithm_convergence_20261130_093154_verified",
   "status": "verified",
   "html": "all6_algorithm_convergence_20261130_093154_verified/index.html",
-  "archive_source": "all6_algorithm_convergence_20261130_093154_verified/archive_source.json"
+  "archive_source": "all6_algorithm_convergence_20261130_093154_verified/archive_source.json",
+  "latest_joint_horizon": {
+    "report_id": "all6_joint_horizon_optimization_20261130_155326",
+    "status": "baseline_complete",
+    "html": "all6_joint_horizon_optimization_20261130_155326/index.html"
+  }
 }

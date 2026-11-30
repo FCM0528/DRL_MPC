@@ -2046,7 +2046,7 @@ def render_all6(lock_path, replay, output):
 
     replay,output=Path(replay).resolve(strict=True),Path(output).resolve()
     lock,dataset,static=load_study(lock_path)
-    upgraded=static['version']=='all6_static_baselines_v3'
+    upgraded=static['version'] in ('all6_static_baselines_v3','all6_static_joint_horizon_v1')
     evidence=read_json(replay/'replay_lock.json')
     models=verify_training_runs(lock_path,lock,[m['path'] for m in evidence['models'].values()])
     if (models!=evidence['models'] or evidence['study_lock_sha256']!=sha(lock_path) or
@@ -2137,9 +2137,9 @@ def render_all6(lock_path, replay, output):
         ref=np.array([[float(x) for x in r.split(',')[:2]] for r in reference[1:-1]])
         fixed={role:baseline['baselines'][role]['metrics'] for role in ROLES}
         for role,item in fixed.items():
-            selection=baseline['baselines'][role]['selection']
-            fixed_rows.append(dict(scenario_id=key,speed_kmh=speed,road_mu=mu,controller=role,**item,
-                                   target_met=baseline['baselines'][role]['selection']['target_met'],
+            selection=baseline['baselines'][role].get('selection',item)
+            fixed_rows.append(dict(item,scenario_id=key,speed_kmh=speed,road_mu=mu,controller=role,
+                                   target_met=selection['target_met'],
                                    lateral_gap_percent=selection.get('lateral_gap_percent',0.),
                                    **({'separation_percent':selection.get('separation_percent')} if upgraded else {})))
         traces={}

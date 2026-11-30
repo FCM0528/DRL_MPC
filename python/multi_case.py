@@ -193,6 +193,10 @@ def load_baselines(path, dataset):
         from baseline_calibration import verify_case_map
 
         verify_case_map(path,value)
+    elif value['version']=='all6_static_joint_horizon_v1':
+        from joint_horizon_baselines import verify_case_map
+
+        verify_case_map(path,value)
     elif (value['version']!='all6_static_baselines_v1' or
           sha(path.with_name('neutral_weak_search_plan.json'))!=value['plan_sha256'] or
           sha(path.with_name('tuning_summary.csv'))!=value['metrics_sha256']):
@@ -224,7 +228,8 @@ def prepare_study(manifest, baseline_map, wave_path, output, bridge, controller,
 
     dataset,sets=load_dataset(manifest)
     baseline=load_baselines(baseline_map,dataset)
-    upgraded=baseline['version']=='all6_static_baselines_v3'
+    joint=baseline['version']=='all6_static_joint_horizon_v1'
+    upgraded=joint or baseline['version']=='all6_static_baselines_v3'
     if (require_v3 or execution) and not upgraded:
         raise ValueError('The baseline-first study requires a passing v3 calibration')
     wave=load_lock(wave_path)
@@ -240,9 +245,13 @@ def prepare_study(manifest, baseline_map, wave_path, output, bridge, controller,
         base=snapshot_config(old,directory/'config')
         weak=entry['baselines']['weak']; neutral=entry['baselines']['neutral']['metrics']
         point=parameter_point(weak['config'])
-        if not 28<point[0]<44:
+        horizon=entry.get('horizon',{}) if joint else {}
+        nc,low,high=(horizon.get(k,default) for k,default in (('nc',13),('np_min',28),('np_max',44)))
+        if not nc<=low<point[0]<high:
             raise ValueError('Weak anchor lies outside the supported open horizon interval')
         changes={key:value for key,value in zip(PARAMETERS.values(),point,strict=True)}
+        if joint:
+            changes.update({'mpc.nc':nc,'rl.min_np':low,'rl.max_np':high,'rl.np_step':1})
         fixed={role:parameter_point(entry['baselines'][role]['config']) for role in ('strong','neutral')} if upgraded else {}
         envelope={}
         for i,key in enumerate(('q_y','q_psi','r_delta'),1):
@@ -291,7 +300,7 @@ def prepare_study(manifest, baseline_map, wave_path, output, bridge, controller,
             neutral_refs={key:neutral[key] for key in METRICS},bounds_m=bounds)
         if upgraded:
             horizon_limit=int(cfg_contract['rl.max_np_change_per_decision'][0])
-            envelope['np']=dict(minimum=28,weak_center=point[0],maximum=44,slew_limit=horizon_limit,
+            envelope['np']=dict(minimum=low,weak_center=point[0],maximum=high,slew_limit=horizon_limit,
                 references={role:dict(value=v[0],decisions_from_weak=math.ceil(abs(v[0]-point[0])/horizon_limit))
                             for role,v in fixed.items()})
             decisions=math.ceil(parity['control_steps']/parity['decision_steps'])
@@ -310,11 +319,14 @@ def prepare_study(manifest, baseline_map, wave_path, output, bridge, controller,
                 probe.close()
             probe_trace=directory/'action_probe'/'episode_000001'/'bridge_trace.csv'
             evidence=full4_horizon(control_trace(probe_trace),cfg_contract)
-            if evidence['np_target_min']!=28 or evidence['np_target_max']!=44 or evidence['np_max_change_per_decision']!=np_limit:
-                raise ValueError('Version 3 requires the frozen horizon bounds and slew limit')
+            if (evidence['np_target_min']!=low or evidence['np_target_max']!=high or
+                    evidence['np_max_change_per_decision']!=np_limit):
+                raise ValueError('Action probe disagrees with the frozen horizon bounds and slew limit')
             wave_start=int(np.flatnonzero(data['x_m']>=bounds[0])[0]//parity['decision_steps'])+1
             cases[sig].update(action_probe_trace=str(probe_trace),action_probe_sha256=sha(probe_trace),
                               action_probe=evidence,action_envelope=envelope,weak_first_wave_start_decision=wave_start)
+            if joint:
+                cases[sig]['nc']=nc
         print(f'{entry["scenario_id"]}: {parity["control_steps"]} zero-action control steps and v2 reward verified',flush=True)
     write_rows(output/'reward_numeric_audit.csv',reward_audit)
     lock=dict(version='all6_shared_policy_v1',dataset_manifest=str(Path(manifest).resolve()),dataset_hash=dataset['dataset_hash'],
@@ -330,6 +342,8 @@ def prepare_study(manifest, baseline_map, wave_path, output, bridge, controller,
     if upgraded:
         lock.update(baseline_version=baseline['version'],reward_contract_version='case_neutral_wave_reference_v3',
                     action_envelope_rule='weak_relative_ranges_cover_strong_and_neutral_v3',adjacent_ranking_margin_pct=2.)
+    if joint:
+        lock['horizon_contract_version']='case_conditioned_joint_horizon_v1'
     if execution:
         lock['action_execution']=dict(version='fixed_log_slew_v2',weight_ratio=weight_ratio,np_steps=np_limit)
     path=output/'study_lock.json'; write_json(path,lock,exclusive=True)
@@ -355,10 +369,13 @@ def load_study(path, *, bridge=None):
             {case['experiment_signature'] for case in sets['train']}):
         raise ValueError('Shared policy study case set changed')
     baselines=load_baselines(lock['baseline_case_map'],dataset)
-    if baselines['version']=='all6_static_baselines_v3' and (
+    joint=baselines['version']=='all6_static_joint_horizon_v1'
+    if (joint or baselines['version']=='all6_static_baselines_v3') and (
         lock.get('baseline_version')!=baselines['version'] or
         lock.get('reward_contract_version')!='case_neutral_wave_reference_v3'):
         raise ValueError('Study lock does not bind the certified baseline and reward-reference version')
+    if joint and lock.get('horizon_contract_version')!='case_conditioned_joint_horizon_v1':
+        raise ValueError('Study lock does not bind the case-conditioned horizon contract')
     for sig,item in lock['cases'].items():
         cfg=Path(item['config']); native=describe_case(item['simfile'])
         if (native['experiment_signature']!=sig or native['simfile_sha256']!=item['simfile_sha256'] or
@@ -367,8 +384,21 @@ def load_study(path, *, bridge=None):
             sha(resolve_config_value(cfg,'carsim','solver_dll'))!=lock['solver_sha256'] or
             sha(item['parity_trace'])!=item['parity_sha256'] or not item['parity']['passed']):
             raise ValueError(f'Restored policy config, native case or parity trace changed: {sig}')
-        if baselines['version']=='all6_static_baselines_v3' and sha(item['action_probe_trace'])!=item['action_probe_sha256']:
-            raise ValueError('Version 3 action-probe evidence changed')
+        if (joint or baselines['version']=='all6_static_baselines_v3') and sha(item['action_probe_trace'])!=item['action_probe_sha256']:
+            raise ValueError('Action-probe evidence changed')
+        if joint:
+            h=baselines['cases'][sig]['horizon']
+            contract=controller_policy_signature(cfg)
+            fixed=baselines['cases'][sig]['baselines']
+            weak=parameter_point(fixed['weak']['config'])
+            neutral=fixed['neutral']['metrics']
+            if (item['nc']!=h['nc'] or contract['mpc.nc']!=(h['nc'],) or
+                    contract['rl.min_np']!=(h['np_min'],) or contract['rl.max_np']!=(h['np_max'],) or
+                    contract['rl.np_step']!=(1,) or contract['mpc.dt_s']!=(.04,) or
+                    parameter_point(cfg)!=weak or item['weak_np']!=weak[0] or
+                    item['parity']['decision_steps']!=2 or
+                    any(item['neutral_refs'][k]!=neutral[k] for k in METRICS)):
+                raise ValueError('Policy and baseline horizon contracts differ')
         if 'action_execution' in lock:
             run=lock['action_execution']
             contract=controller_policy_signature(cfg)
@@ -461,7 +491,7 @@ def verify_training_runs(lock_path, lock, runs, *, algorithms=('ddpg','td3','tqc
             any(sha(run/name)!=expected for name,expected in m['evidence_sha256'].items())):
             raise ValueError(f'Run failed all-six provenance or episode quota checks: {run}')
         if any(m.get(k)!=lock[k] for k in ('baseline_version','reward_contract_version','action_execution',
-               'study_phase','replay_sampling','observation_dim') if k in lock):
+               'study_phase','replay_sampling','observation_dim','horizon_contract_version') if k in lock):
             raise ValueError(f'Run uses a different calibrated baseline/reward-reference contract: {run}')
         if 'study_phase' in lock:
             from train import load_training_settings

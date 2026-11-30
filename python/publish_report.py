@@ -61,6 +61,7 @@ class Links(HTMLParser):
 
 
 def verify_links(root):
+    root = root.resolve(strict=True)
     for path in root.rglob('*.html'):
         if path.name == 'README.html':
             continue
@@ -183,6 +184,7 @@ def publish(source, target, commit):
 
 
 def seal(target):
+    target = target.resolve(strict=True)
     verify_links(target)
     checksum = target / 'SHA256SUMS'
     paths = [p for p in sorted(target.rglob('*')) if p.is_file() and p != checksum]
