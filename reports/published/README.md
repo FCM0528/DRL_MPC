@@ -16,3 +16,5 @@
 每版的 `archive_source.json` 记录源报告、源码提交、训练锁和所选模型的 SHA256。`SHA256SUMS` 校验归档文件。`report_index.csv` 和 `latest.json` 提供机器可读入口。
 
 联合时域策略同预算结果见[已核验报告](all6_joint_horizon_optimization_20261130_155326_verified_pilot_rebuild/index.html)。
+
+残差策略研究[核验报告](all6_residual_adaptation_20261130_170444_preflight/index.html)。

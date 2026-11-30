@@ -532,6 +532,20 @@ void testRlModule() {
     require(terms.growth > 0 && terms.parameter_switch > 0 &&
             std::abs(total_reward + joint.reward.reward_scale * terms.total()) < 1e-10,
             "Joint reward components must include growth and switching and sum to scalar reward");
+    auto narrow = joint;
+    narrow.min_np = neutral.np - 2;
+    narrow.max_np = neutral.np + 2;
+    const auto switching = [&](const RlConfig& settings) {
+        return jointRewardTerms(0, 0, 0, neutral.np + 2, config.mpc, settings, 0, neutral.np,
+                                neutral, neutral, 0, 0, 0, 0).parameter_switch;
+    };
+    const double relative_switch = switching(narrow);
+    narrow.reward.np_change_scale_steps = 16;
+    require(std::abs(relative_switch - 16 * switching(narrow)) < 1e-14,
+            "Fixed Np reward scale must be independent of a four-step action range");
+    narrow.max_np += 12;
+    require(std::abs(relative_switch - 16 * switching(narrow)) < 1e-14,
+            "Expanding the range must leave the fixed-scale switching term unchanged");
     auto wave = joint;
     wave.reward.mode = "joint_tracking_wave_balance";
     wave.reward.wave_bounds = {20, 60, 80};

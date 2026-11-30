@@ -48,20 +48,22 @@ def checkpoint_at(run, evidence, milestone, total):
                 target_decision=target,completed_at_checkpoint=represented)
 
 
-def checkpoint_replays(cohorts, output):
+def checkpoint_replays(cohorts, output, *, algorithms=ALGORITHMS):
     output=Path(output).resolve()
     output.mkdir(parents=True,exist_ok=False)
     plan=[]
     for name,path,bridge,stages in cohorts:
         path,bridge=Path(path).resolve(strict=True),Path(bridge).resolve(strict=True)
         lock,_,baseline=load_study(path,bridge=bridge)
-        sources=verify_training_runs(path,lock,[path.parent/a for a in ALGORITHMS])
+        sources=verify_training_runs(path,lock,[path.parent/a for a in algorithms],algorithms=algorithms)
         archived=path.parent/'replay'/'replay_lock.json'
-        if archived.is_file() and read_json(archived)['models']!=sources:
-            raise ValueError(f'Checkpoint inventory does not match the earlier sealed replay: {path}')
+        if archived.is_file():
+            prior=read_json(archived)['models']
+            if {algo:prior[algo] for algo in algorithms}!=sources:
+                raise ValueError(f'Checkpoint inventory does not match the earlier sealed replay: {path}')
         for milestone in stages:
             selected={algo:checkpoint_at(path.parent/algo,sources[algo],milestone,6*lock['episodes_per_case'])
-                      for algo in ALGORITHMS}
+                      for algo in algorithms}
             fallback=any(item['completed_at_checkpoint']!=milestone for item in selected.values())
             if fallback and len({(item['decision'],item['target_decision']) for item in selected.values()})!=1:
                 raise ValueError('Algorithms do not have the same decision budget at this milestone')

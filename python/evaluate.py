@@ -282,7 +282,8 @@ def reward_terms(data, config, max_steer, *, lookup=resolve_config_value):
         safety=r('w_sideslip')*np.maximum(0,np.abs(beta)/np.deg2rad(r('sideslip_threshold_deg'))-1)**2)
     span=float(lookup(config,'rl','max_np'))-float(lookup(config,'rl','min_np'))
     neutral_np=float(lookup(config,'mpc','np'))
-    switch=r('w_np_change')*(np.abs(data['np']-np.r_[neutral_np,data['np'][:-1]])/span)**2
+    scale=float(lookup(config,'rl_reward','np_change_scale_steps','0')) or span
+    switch=r('w_np_change')*np.clip(np.abs(data['np']-np.r_[neutral_np,data['np'][:-1]])/scale,0,1)**2
     for key in ('q_y','q_psi','r_delta'):
         choices=np.array([float(v) for v in lookup(config,'rl',key+'_values').split(',')])
         logspan=.5*np.log(choices[-1]/choices[0]);v=data[key]

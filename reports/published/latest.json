@@ -9,5 +9,11 @@
     "html": "all6_joint_horizon_optimization_20261130_155326_verified_pilot_rebuild/index.html",
     "archive_source": "all6_joint_horizon_optimization_20261130_155326_verified_pilot_rebuild/archive_source.json"
   },
-  "previous_verified": "all6_algorithm_convergence_20261130_093154_verified"
+  "previous_verified": "all6_algorithm_convergence_20261130_093154_verified",
+  "latest_residual_adaptation": {
+    "report_id": "all6_residual_adaptation_20261130_170444_preflight",
+    "status": "preflight",
+    "html": "all6_residual_adaptation_20261130_170444_preflight/index.html",
+    "archive_source": "all6_residual_adaptation_20261130_170444_preflight/archive_source.json"
+  }
 }

@@ -44,6 +44,7 @@ struct RlRewardConfig {
     double w_sideslip = 0.0;
     double w_horizon = 0.005;
     double w_np_change = 0.01;
+    double np_change_scale_steps = 0.0; // zero uses the action range width
     double w_vy = 0.04;
     double w_yaw_error = 0.06;
     double w_weight_change = 0.015;

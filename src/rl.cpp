@@ -47,8 +47,9 @@ JointRewardTerms jointRewardTerms(double ey, double epsi, double steer, int np,
     t.safety = r.w_sideslip * slip * slip +
         r.w_yaw_error * std::pow(clip(yaw_error / 0.25, -3.0, 3.0), 2);
     const double span_np = static_cast<double>(config.max_np - config.min_np);
+    const double np_change_scale = r.np_change_scale_steps > 0.0 ? r.np_change_scale_steps : span_np;
     const double np_change = previous_np < config.min_np ? 0.0 :
-        clip(std::abs(np - previous_np) / span_np, 0.0, 1.0);
+        clip(std::abs(np - previous_np) / np_change_scale, 0.0, 1.0);
     t.parameter_switch = r.w_np_change * np_change * np_change;
     const std::array<double, 3> weights{action.q_y, action.q_psi, action.r_delta};
     const std::array<double, 3> old{previous_action.q_y, previous_action.q_psi,

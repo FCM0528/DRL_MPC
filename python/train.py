@@ -101,7 +101,9 @@ def load_training_settings(path, overrides=()) -> dict:
         parser.read_file(file)
     for item in overrides:
         key,value=item.split("=",1); section,field=key.split(".",1)
-        if not parser.has_option(section,field):raise ValueError("Unknown training override: "+key)
+        if not (parser.has_option(section,field) or
+                key=="training.optimizer_rate_schedule" and parser.has_section("training")):
+            raise ValueError("Unknown training override: "+key)
         parser.set(section,field,value)
     schema = {
         "training": {"episodes": int, "seed": int, "eval_frequency": int,

@@ -374,8 +374,14 @@ def load_study(path, *, bridge=None):
         lock.get('baseline_version')!=baselines['version'] or
         lock.get('reward_contract_version')!='case_neutral_wave_reference_v3'):
         raise ValueError('Study lock does not bind the certified baseline and reward-reference version')
-    if joint and lock.get('horizon_contract_version')!='case_conditioned_joint_horizon_v1':
+    horizon_version=lock.get('horizon_contract_version')
+    if joint and horizon_version not in ('case_conditioned_joint_horizon_v1','case_residual_adaptation_v1'):
         raise ValueError('Study lock does not bind the case-conditioned horizon contract')
+    residual_parent=None
+    if joint and horizon_version=='case_residual_adaptation_v1':
+        from residual_adaptation import load_parent, validate_policy_case
+
+        residual_parent=load_parent(lock)
     for sig,item in lock['cases'].items():
         cfg=Path(item['config']); native=describe_case(item['simfile'])
         if (native['experiment_signature']!=sig or native['simfile_sha256']!=item['simfile_sha256'] or
@@ -392,10 +398,14 @@ def load_study(path, *, bridge=None):
             fixed=baselines['cases'][sig]['baselines']
             weak=parameter_point(fixed['weak']['config'])
             neutral=fixed['neutral']['metrics']
+            if residual_parent:
+                validate_policy_case(lock,item,residual_parent['cases'][sig],fixed)
+                h=item['horizon']
+                weak=parameter_point(fixed[item['initialization_role']]['config'])
             if (item['nc']!=h['nc'] or contract['mpc.nc']!=(h['nc'],) or
                     contract['rl.min_np']!=(h['np_min'],) or contract['rl.max_np']!=(h['np_max'],) or
                     contract['rl.np_step']!=(1,) or contract['mpc.dt_s']!=(.04,) or
-                    parameter_point(cfg)!=weak or item['weak_np']!=weak[0] or
+                    parameter_point(cfg)!=weak or item.get('initial_np',item['weak_np'])!=weak[0] or
                     item['parity']['decision_steps']!=2 or
                     any(item['neutral_refs'][k]!=neutral[k] for k in METRICS)):
                 raise ValueError('Policy and baseline horizon contracts differ')

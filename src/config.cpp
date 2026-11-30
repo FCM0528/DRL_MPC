@@ -265,6 +265,7 @@ void overrideConfig(AppConfig& c, const std::string& qualified_key,
     else if (key == "rl_reward.w_sideslip") c.rl.reward.w_sideslip = readDouble(value, key);
     else if (key == "rl_reward.w_horizon") c.rl.reward.w_horizon = readDouble(value, key);
     else if (key == "rl_reward.w_np_change") c.rl.reward.w_np_change = readDouble(value, key);
+    else if (key == "rl_reward.np_change_scale_steps") c.rl.reward.np_change_scale_steps = readDouble(value, key);
     else if (key == "rl_reward.w_vy") c.rl.reward.w_vy = readDouble(value, key);
     else if (key == "rl_reward.w_yaw_error") c.rl.reward.w_yaw_error = readDouble(value, key);
     else if (key == "rl_reward.w_weight_change") c.rl.reward.w_weight_change = readDouble(value, key);
@@ -532,6 +533,9 @@ void validateConfig(const AppConfig& c) {
     nonnegative(rl.reward.w_sideslip, "rl_reward.w_sideslip");
     nonnegative(rl.reward.w_horizon, "rl_reward.w_horizon");
     nonnegative(rl.reward.w_np_change, "rl_reward.w_np_change");
+    nonnegative(rl.reward.np_change_scale_steps, "rl_reward.np_change_scale_steps");
+    if (rl.reward.np_change_scale_steps > 0.0 && !rl.reward.jointTracking())
+        throw std::invalid_argument("rl_reward.np_change_scale_steps requires joint tracking");
     nonnegative(rl.reward.w_vy, "rl_reward.w_vy");
     nonnegative(rl.reward.w_yaw_error, "rl_reward.w_yaw_error");
     nonnegative(rl.reward.w_weight_change, "rl_reward.w_weight_change");
@@ -699,6 +703,7 @@ std::string configToIni(const AppConfig& c) {
         << "\nw_sideslip = " << c.rl.reward.w_sideslip
         << "\nw_horizon = " << c.rl.reward.w_horizon
         << "\nw_np_change = " << c.rl.reward.w_np_change
+        << "\nnp_change_scale_steps = " << c.rl.reward.np_change_scale_steps
         << "\nw_vy = " << c.rl.reward.w_vy
         << "\nw_yaw_error = " << c.rl.reward.w_yaw_error
         << "\nw_weight_change = " << c.rl.reward.w_weight_change

@@ -14,7 +14,8 @@ from scenario import resolve_simfile, read_scenario
 
 
 def run_policy(algorithm, model_path, bridge, config, simfile, output, seed=42, *, export_report=False,
-               record_observations=False, diagnostic_source_config=None, action_override=None, development_plan=None):
+               record_observations=False, diagnostic_source_config=None, action_override=None, development_plan=None,
+               intervention_window=None):
     from action_mapping import check_model_contract
     from scenario import controller_policy_signature
 
@@ -34,6 +35,9 @@ def run_policy(algorithm, model_path, bridge, config, simfile, output, seed=42, 
             raise ValueError('Frozen-policy diagnostic may only change the execution rate')
     elif action_override is not None:
         raise ValueError('Action intervention requires explicit frozen-policy diagnostic provenance')
+    if intervention_window is not None and (action_override is None or len(intervention_window)!=2 or
+            not 0<=intervention_window[0]<intervention_window[1]):
+        raise ValueError('A station window requires an action intervention and ordered bounds')
     output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=False)
     model = ALGORITHMS[algorithm].load(model_path, device="cpu")
@@ -42,6 +46,8 @@ def run_policy(algorithm, model_path, bridge, config, simfile, output, seed=42, 
               "simfile": str(Path(simfile).resolve()), "scenario": read_scenario(simfile), "seed": seed}
     if diagnostic_source_config is not None:
         inputs['diagnostic_source_config']=str(Path(diagnostic_source_config).resolve())
+    if intervention_window is not None:
+        inputs['intervention_window_m']=intervention_window
     if development_plan is not None:
         from dataset_manager import sha
 
@@ -55,6 +61,7 @@ def run_policy(algorithm, model_path, bridge, config, simfile, output, seed=42, 
     inference_ms = []
     try:
         obs, _ = env.reset(seed=seed)
+        station = None
         with ExitStack() as stack:
             file=stack.enter_context((output / "applied_actions.csv").open("w", newline="", encoding="utf-8"))
             observations=stack.enter_context((output/'observations.jsonl').open('w',encoding='utf-8')) if record_observations else None
@@ -71,10 +78,12 @@ def run_policy(algorithm, model_path, bridge, config, simfile, output, seed=42, 
                 if action.shape != env.action_space.shape or not np.all(np.isfinite(action)):
                     raise ValueError("Policy returned an invalid tuning action")
                 actor_request=action.copy() if action_override else None
-                if action_override:
+                if action_override and (intervention_window is None or
+                        station is not None and intervention_window[0]<=station<intervention_window[1]):
                     action=action_override(action)
                 previous_obs=obs.copy()
                 obs, reward, terminated, truncated, info = env.step(action)
+                station = info['x_m']
                 if observations is not None:
                     observations.write(json.dumps(dict(observation=previous_obs.tolist(),action=action.tolist(),
                         next_observation=obs.tolist(),reward=reward,terminated=terminated,truncated=truncated))+'\n')
