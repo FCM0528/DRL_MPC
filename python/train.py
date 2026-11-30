@@ -125,6 +125,8 @@ def load_training_settings(path, overrides=()) -> dict:
     }
     if set(parser.sections()) != set(schema):
         raise ValueError("Training config needs [training], [ddpg], [td3], [tqc]")
+    if parser.has_option("training", "optimizer_rate_schedule"):
+        schema["training"]["optimizer_rate_schedule"] = str
     result = {}
     for section, fields in schema.items():
         if set(parser[section]) != set(fields):
@@ -132,6 +134,7 @@ def load_training_settings(path, overrides=()) -> dict:
         for key, kind in fields.items():
             result[key if section == "training" else f"{section}_{key}"] = kind(parser[section][key])
     if (result["episodes"] < 1 or result["seed"] < 0 or
+        result.get("optimizer_rate_schedule", "constant") not in ("constant", "late_decay_v1") or
         result["eval_frequency"] < 1 or
         result["buffer_size"] < 1 or not 0 <= result["learning_starts"] < result["buffer_size"] or
         result["batch_size"] < 1 or result["train_freq"] < 1 or
@@ -243,7 +246,7 @@ def controller_config_hashes(config: Path) -> dict[str, str]:
             for path in sorted(seen)}
 
 
-def train_all6(path, algorithm, bridge, destination):
+def train_all6(path, algorithm, bridge, destination, *, diagnostic_case=None):
     from stable_baselines3.common.callbacks import BaseCallback
     from stable_baselines3.common.logger import configure
     from dataset_manager import read_json,sha,write_json
@@ -269,6 +272,8 @@ def train_all6(path, algorithm, bridge, destination):
 
         def _on_step(self):
             schedule=self.env.case_schedule
+            if rate_schedule!='constant':
+                self.model.set_optimizer_episode_progress(schedule.completed,len(schedule.sequence))
             if self.locals['dones'][0]:
                 if schedule.completed % 60==0:
                     print(f'{algorithm} completed={schedule.completed}/{len(schedule.sequence)} '
@@ -292,20 +297,29 @@ def train_all6(path, algorithm, bridge, destination):
 
     path=Path(path).resolve(strict=True)
     lock,dataset,_=load_study(path,bridge=bridge)
+    if diagnostic_case is not None and (
+            lock.get('study_phase')!='v2_fast_standard_3000' or lock['episodes_per_case']!=500 or
+            diagnostic_case not in dataset['train_scenarios'] or
+            lock.get('replay_sampling') not in (None,'uniform') or lock.get('training_overrides')):
+        raise ValueError('An isolated-case diagnostic requires the frozen standard v2 training study')
     if (lock.get('reward_scheme')=='joint_tracking_wave_balance_v4' and
             lock.get('wave_constraint_basis')!='neutral_distance_quadrature_v1'):
         raise ValueError('Targeted v4 requires Neutral references in the same station quadrature')
     root=Path(destination).resolve(); root.mkdir(parents=True,exist_ok=False)
-    milestones=tuple(lock.get('episode_milestones',()))
+    milestones=tuple(lock.get('episode_milestones',())) if diagnostic_case is None else ()
     if milestones!=tuple(sorted(set(milestones))) or any(not 0<e<6*lock['episodes_per_case'] for e in milestones):
         raise ValueError('Intermediate snapshots must be unique completed episode counts before final')
     if milestones:
         (root/'milestones').mkdir()
     settings=load_training_settings(lock['training_config'],lock.get('training_overrides',{}).get(algorithm,()))
     settings['buffer_size']=lock['replay_buffer_size']
+    rate_schedule=settings.get('optimizer_rate_schedule','constant')
+    if diagnostic_case is not None and rate_schedule!='constant':
+        raise ValueError('Isolated-case diagnostic must use the standard optimizer')
     if milestones and (settings['gradient_steps']!=1 or settings['train_freq']!=1):
         raise ValueError('Exact milestone snapshots require one learner update per decision')
-    ordered=[(dataset['scenarios'][key]['physical_signature'],key) for key in dataset['train_scenarios']]
+    case_ids=dataset['train_scenarios'] if diagnostic_case is None else [diagnostic_case]
+    ordered=[(dataset['scenarios'][key]['physical_signature'],key) for key in case_ids]
     cases={}
     for sig,key in ordered:
         from scenario_sets import describe_case
@@ -325,6 +339,8 @@ def train_all6(path, algorithm, bridge, destination):
     design=tqc_design(settings['tqc_profile'],settings['tqc_drop'],settings) if algorithm=='tqc' else deterministic_design(algorithm,settings)
     kwargs=dict(design,seed=lock['seed'],verbose=1,gamma=first['parity']['gamma_per_decision'],
                 tensorboard_log=str(root/'tensorboard'))
+    if rate_schedule!='constant':
+        kwargs['optimizer_rate_schedule']=rate_schedule
     if algorithm in ('ddpg','td3'):
         kwargs['action_noise']=NormalActionNoise(np.zeros(4),np.full(4,settings[f'{algorithm}_exploration_noise_sigma']))
     if lock.get('replay_sampling')=='case_balanced_replay_v1':
@@ -334,11 +350,12 @@ def train_all6(path, algorithm, bridge, destination):
             'scenario_ids':[item['scenario_id'] for item in cases.values()],'seed':lock['seed']})
     manifest=dict(algorithm=algorithm,seed=lock['seed'],case_contracts=cases,episodes_per_case=lock['episodes_per_case'],
         dataset=dict(dataset_version=dataset['dataset_version'],dataset_hash=dataset['dataset_hash'],
-                     scenario_ids=dataset['train_scenarios'],sampling_strategy=BALANCED_SAMPLING_RULE),
+                     scenario_ids=case_ids,sampling_strategy=BALANCED_SAMPLING_RULE),
         study_lock=str(path),study_lock_sha256=sha(path),reward_scheme=lock.get('reward_scheme',REWARD_MODE),action_mapping_version=ACTION_VERSION,
         observation_profile=raw.observation_profile,observation_dim=raw.observation_space.shape[0],
         policy_action_dims=4,policy_action_names=list(raw.policy_action_names),
-        training_settings=settings,algorithm_design=design,selection_split='training_diagnostic',
+        training_settings=settings,algorithm_design=design,
+        selection_split='training_diagnostic' if diagnostic_case is None else 'single_case_diagnostic',
         independent_validation=False,independent_test=False,training_data=dict(source='online_carsim_closed_loop',
             scenario_sampling_rule=BALANCED_SAMPLING_RULE,weights_initialization='random',initial_replay_decisions=0,
             replay_prefilled=False,synthetic_rollouts=False,fixed_mpc_labels=False,validation_used_for_updates=False))
@@ -346,13 +363,22 @@ def train_all6(path, algorithm, bridge, destination):
                                         'study_phase','action_envelope_rule','replay_sampling') if k in lock})
     write_json(root/'manifest.json',manifest,exclusive=True)
     shutil.copy2(lock['training_config'],root/'source_training.ini')
-    write_json(root/'completion_schedule.json',dict(case_ids=dataset['train_scenarios'],
+    write_json(root/'completion_schedule.json',dict(case_ids=case_ids,
         indices=raw.case_schedule.sequence,seed=lock['seed'],episodes_per_case=lock['episodes_per_case']),exclusive=True)
     model=TRAINING_ALGORITHMS[algorithm]('MlpPolicy',env,**kwargs)
     prepare_online_training(model,settings['learning_starts'])
     model.set_logger(configure(str(root/'training_logs'),['csv','tensorboard']))
     completion=CompletionCallback(raw)
+    rate_file=None
     try:
+        if rate_schedule!='constant':
+            from algorithms import OPTIMIZER_RATE_AUDIT_FIELDS
+
+            rate_file=(root/'optimizer_rates.csv').open('x',newline='',encoding='utf-8')
+            writer=csv.writer(rate_file)
+            writer.writerow(OPTIMIZER_RATE_AUDIT_FIELDS)
+            model.set_optimizer_episode_progress(0,len(raw.case_schedule.sequence))
+            model.set_optimizer_rate_audit(writer.writerow)
         model.learn(total_timesteps=model.buffer_size+1,callback=[CheckpointCallback(
             save_freq=lock['checkpoint_interval'],save_path=str(root/'checkpoints')),completion])
         if (not raw.case_schedule.finished or model.replay_buffer.size()!=model.num_timesteps or
@@ -363,6 +389,9 @@ def train_all6(path, algorithm, bridge, destination):
         model.save(root/'final_model')
         model.save_replay_buffer(root/'replay_buffer.pkl')
     finally:
+        if rate_file is not None:
+            model.set_optimizer_rate_audit(None)
+            rate_file.close()
         env.close()
     exposure=audit_exposure(root,manifest)
     counts=manifest['training_data']
@@ -378,6 +407,8 @@ def train_all6(path, algorithm, bridge, destination):
     manifest['evidence_sha256']={name:sha(root/name) for name in (
         'completion_schedule.json','episode_returns.csv','training_exposure.csv','train_monitor.csv',
         'training_logs/progress.csv','solver_train/episode_outcomes.jsonl','solver_train/episode_scenarios.jsonl')}
+    if rate_file is not None:
+        manifest['evidence_sha256']['optimizer_rates.csv']=sha(root/'optimizer_rates.csv')
     write_json(root/'manifest.json',manifest)
     print(f'{algorithm}: {manifest["completed_episodes"]} complete episodes, {model.num_timesteps} real replay transitions',flush=True)
 
@@ -462,6 +493,8 @@ def main():
                 p.error(f'Unexpected wave-balance budget override: {key}')
             setattr(args,key,value)
     settings = load_training_settings(args.train_config,args.train_set)
+    if settings.get('optimizer_rate_schedule','constant')!='constant':
+        p.error('Scheduled optimizer rates require the locked --all6-lock completed-episode workflow')
     if segment_lock and any(settings[key]!=value for key,value in segment_lock['training_budget'].items()
                             if key not in ('episodes','seed','eval_frequency')):
         p.error('Wave-balance training settings differ from lock')

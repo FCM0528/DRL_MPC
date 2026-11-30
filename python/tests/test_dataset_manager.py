@@ -95,6 +95,35 @@ def test_new_study_keeps_original_registry_and_heldout_split(tmp_path):
         dm.release_all6_study(v1)
 
 
+def test_export_independent_development_keeps_frozen_parent_and_disjoint_splits(tmp_path):
+    root=tmp_path/'dataset'
+    for speed,split,mu in ((60,'train',.8),(65,'validation',.8),(70,'train',.8),
+                           (75,'validation',.8),(80,'train',.8),(70,'test',.6)):
+        source=native(tmp_path,speed,mu=mu)
+        dm.register(root,source,split,'double_lane_change',baseline_proof=proof(tmp_path,describe_case(source)))
+    parent=dm.release_all6_study(dm.release(root,'dataset_v1'))
+    parent_sha=dm.sha(parent)
+    expected=dm.read_json(parent)['train_scenarios']
+    with pytest.raises(ValueError,match='three distinct'):
+        dm.release_development_study(parent,[expected[0]]*3)
+    development=[]
+    for speed,mu in ((62.5,.8),(77.5,.8),(70,.7)):
+        source=native(tmp_path,speed,mu=mu)
+        pars=source.with_name('Run_all.par')
+        key=dm.register(root,source,'validation','double_lane_change',parsfile=pars,
+                        baseline_proof=proof(tmp_path,describe_case(source)))['scenario_id']
+        development.append(key)
+    registry_sha=dm.sha(root/'registry.json')
+    result=dm.release_development_study(parent,development)
+    frozen,sets=dm.load_dataset(result)
+    assert frozen['train_scenarios']==expected and frozen['validation_scenarios']==development
+    assert [case['study_split'] for case in sets['validation']]==['validation']*3
+    assert len(sets['test'])==0
+    assert dm.sha(parent)==parent_sha and dm.sha(root/'registry.json')==registry_sha
+    with pytest.raises(FileExistsError):
+        dm.release_development_study(parent,development)
+
+
 def test_wave_report_cohort_keeps_extension_diagnostic_and_rejects_test(tmp_path):
     from diagnostics import wave_windows
     from dual_segment import report_cohort

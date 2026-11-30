@@ -75,13 +75,30 @@ registry 和 manifest 使用相对库根路径；CLI `--root` 可配置库位置
 
 ## 新增原生开发验证工况
 
-本机 CarSim 2024.1 已打开原数据库。安装目录提供 COM 手册，但当前 Windows 客户端未注册 `CarSim.Application`。在 Browser 中从 `CarSim Run Control / Baseline / * * Quick Start Guide Example` 复制新 Run Control。源记录对应 `Runs/Run_6cb07365-85a3-4a3b-95f9-c5c844687601.par`，链接 `Procedures / steer001 / * FCM` 和 `Road: 3D Surface (All Properties) / 1200 m, One Lane, FCM#001 / Straight`。
+本机安装了 CarSim 2024.1。安装包提供 COM 手册，当前 Windows 的本机和 32 位兼容注册表视图均未发现 `CarSim.Application`。数据注册表中仍是原六条记录。需要先在 Browser 导出三个新工况的原生文件。
 
-1. 创建独立的 62.5 km/h、77.5 km/h 和 70 km/h 开发 Run Control。每个速度变体先复制 Procedure `steer001`，在新 Procedure 中按 km/h 设置常速目标，并重新链接到对应的新 Run Control。
-2. 70 km/h、μ=0.7 变体还要复制所链接的 Road 数据集和 `Road: Friction Map, S-L Grid / Constant: 0.8 / Constant`。在新的 Friction Map 中设定 0.7，把新 Road 链接到新 Run Control。保持两个变速工况的路面附着 0.8。
-3. 保留车辆及轮胎、原 120 m 双移线 `LTARG_TABLE SPLINE_FLAT`、两路 `IMP_STEER_L1` 与 `IMP_STEER_R1` 的 Replace/deg 输入，以及 `DRL-MPC / * FCM` 导出的原 20 路状态。该 20 路是 CarSim 原生输出通道，新增策略阶段观测由 Bridge 从现有信号和道路计算。
-4. 逐个点击生成原生 Solver 文件。每次生成后，将对应的原生 `simfile.sim` 与该 Run 的 `Run_all.par` 成对归档。继续生成下一个工况前保留当前一对。核对 `SPEED_TARGET_CONSTANT`、`MU_ROAD_CONSTANT`、`PORTS_IMP 1,2`、`PORTS_EXP 1,20` 和车辆、I/O、LTARG 的哈希。
-5. 使用本指南的 `add`、`preflight`、`accept`、`export` 流程注册为 validation。为新工况确定合法固定参照并冻结物理签名和 Solver 证据，再用于独立模型选择。当前六工况划分和历史数据集版本各自继续使用原清单。
+1. 打开原实验数据库。在 `CarSim Run Control / Baseline / * * Quick Start Guide Example` 复制三条独立的 Run Control，分别命名为 62.5 km/h、77.5 km/h 和 70 km/h 低附着开发工况。源记录是 `Runs/Run_6cb07365-85a3-4a3b-95f9-c5c844687601.par`，链接 `Procedures / steer001 / * FCM` 与 `Road: 3D Surface (All Properties) / 1200 m, One Lane, FCM#001 / Straight`。
+2. 复制 `steer001` 为三条 Procedure，分别把常速目标设为 62.5、77.5、70 km/h，并将新 Run Control 链接到对应副本。70 km/h 变体同时复制关联的 Road 和 `Road: Friction Map, S-L Grid / Constant: 0.8 / Constant`，设新 Friction Map 为 0.7，将其链接到新 Road，再将新 Road 链接到 70 km/h 变体。两个变速工况的摩擦系数保持 0.8。
+3. 核对新 Run Control 仍引用原车辆、轮胎、原 120 m 双移线 `LTARG_TABLE SPLINE_FLAT`、原 `DRL-MPC / * FCM` 导出配置及两路 Replace/deg 前轮转角输入 `IMP_STEER_L1`、`IMP_STEER_R1`。
+4. 在对应 Run Control 中生成 Solver 输入文件。每次生成后，从当前 `simfile.sim` 的 `INPUT` 查找实际对应的 `Run_all.par`，把两个原生文件复制到单独目录，再生成下一个工况。检查可见的 `SPEED_TARGET_CONSTANT`、`MU_ROAD_CONSTANT`、`PORTS_IMP 1,2` 和 `PORTS_EXP 1,20`。使用 `add --parsfile` 显式绑定同一次导出的文件对，允许保留 Simfile 的原始字节，即使其 `INPUT` 仍指向 Browser 当前位置。
+
+```powershell
+python python/dataset_manager.py add --simfile '<Browser导出>/simfile.sim' --parsfile '<同一次导出>/Run_all.par' --split validation --type double_lane_change
+python python/dataset_manager.py preflight --scenario-id cs_实际ID --out runs/dev_preflight_新目录
+python python/dataset_manager.py accept --scenario-id cs_实际ID --baseline-proof runs/dev_preflight_新目录/preflight/baseline_proof.json
+# 每个工况分别注册和验收，然后将三个已验收 ID 填到下列命令中。
+python python/dataset_manager.py export --version dataset_v3_all6_dev --parent-all6 datasets/carsim/manifests/dataset_v2_all6_train.json --validation-id cs_625 --validation-id cs_775 --validation-id cs_70_low
+```
+
+`dataset_v3_all6_dev` 保留原六工况有序训练清单，附加恰好三个已通过原生验收的开发工况。导出核对物理签名、原车辆/I/O/LTARG 哈希、原始输入文件及基线证据，只写新版本清单。模型回放前，用真实 CarSim 固定 Strong、Neutral、Weak 针对新工况运行并验收。选择邻近已有工况的标定锚点时，速度差以 10 km/h、摩擦差以 0.1 为单位计算平方距离，等距时优先低附着，其次优先较高速。这是有基线标定的跨工况开发验证。各历史模型保留自身的观测、动作映射和执行限速。奖励只按新工况 Neutral 更新同口径参考值，回放阶段不更新策略。
+
+```powershell
+python python/development_validation.py freeze --manifest datasets/carsim/manifests/dataset_v3_all6_dev.json --study '<已保留训练>/study_lock.json' --controller '<该锁对应的Release控制器>' --out runs/dev_calibration_新目录
+python python/development_validation.py plan --calibration runs/dev_calibration_新目录/calibration_lock.json --cohort original3000 '<原v2训练>/study_lock.json' '<原桥接可执行文件>' --cohort fast600 '<快速600训练>/study_lock.json' '<同版本桥接可执行文件>' --cohort v3_3000 '<v3训练>/study_lock.json' '<v3桥接可执行文件>' --cohort v4_3000 '<v4训练>/study_lock.json' '<v4桥接可执行文件>' --out runs/dev_plan_新目录
+python python/development_validation.py evaluate --plan runs/dev_plan_新目录/protocol.json --out runs/dev_replay_新目录
+```
+
+历史长组取 600、1,800、3,000 附近的同预算检查点，短组取 100、300、600 附近的检查点。新长组可用 `--periodic 组名` 评价 600、1,200、1,800、2,400、3,000。独立 `checkpoint_metrics.csv` 记录全部真实回放，`selection.json` 对每个算法保留一个覆盖三个工况的共享 best 及 final。安全完赛门槛优先，其后比较最差分段归一化 Peak/MAE、六项主横向指标的平均、航向 RMSE 与转向速率。无合格检查点时 best 为空。历史模型结果标为回顾性开发验证，训练仍使用原锁和原六工况。
 
 train.py 继续接受旧的三列表 JSON，也接受版本 manifest。新版本训练记录 dataset_version/hash、各 split IDs/signatures、随机种子、采样规则、控制器配置链 SHA256、训练配置 SHA256。每次运行再次复制私有工况、控制配置和原始 manifest，历史旧接口及模型不变。formal_compare.py 的版本化输入也保留版本/hash，不再降级成丢失版本的路径列表。
 
@@ -111,4 +128,4 @@ python python/dataset_manager.py summary --manifest datasets/carsim/manifests/da
 
 `dataset_v2_all6_train` 通过 `dataset_manager.py release-all6-study --parent datasets/carsim/manifests/dataset_v1.json` 派生。它沿用六个原生工况记录及文件哈希，新增逐工况 `original_split`、`study_split`、物理签名、源 SHA256 和用途变更原因。本版本的有效划分由 `study_assignments` 决定。65／75 km/h 的 μ=0.8 工况和原先预留的 70 km/h、μ=0.6 进入本研究的 train。registry 和 v1 的原始划分及摘要仍可逐字节验证。
 
-新研究使用 `shuffled_complete_case_blocks_v1`。局部 RNG 用种子 42 预先生成 500 个区组，每组六种工况各出现一次。算法间共用排程规则，经验池分开。未完赛的尝试记录真实交互并重试当次工况，完成配额后停止。新版本中 validation 和 test 为空。未来独立验证和测试需要另行登记不同物理签名的真实工况。
+新研究使用 `shuffled_complete_case_blocks_v1`。局部 RNG 用种子 42 预先生成 500 个区组，每组六种工况各出现一次。算法间共用排程规则，经验池分开。未完赛的尝试记录真实交互并重试当次工况，完成配额后停止。v2 训练版本的 validation 和 test 为空。v3 开发清单另行登记物理签名不同的真实开发工况。

@@ -1,29 +1,84 @@
 """SB3 algorithms with independently configurable actor and critic step sizes."""
 
+from operator import index
+
 import numpy as np
 from stable_baselines3 import DDPG, TD3
 from stable_baselines3.common.utils import update_learning_rate
 from sb3_contrib import TQC
 
 
+OPTIMIZER_RATE_SCHEDULES = ("constant", "late_decay_v1")
+OPTIMIZER_RATE_AUDIT_FIELDS = (
+    "decision", "completed_episodes", "episode_budget", "updates_before",
+    "actor_learning_rate", "critic_learning_rate", "entropy_learning_rate",
+)
+
+
 class SeparateOptimizerRates:
     def __init__(self, *args, actor_learning_rate=3e-4,
-                 critic_learning_rate=3e-4, entropy_learning_rate=3e-4, **kwargs):
+                 critic_learning_rate=3e-4, entropy_learning_rate=3e-4,
+                 optimizer_rate_schedule="constant", **kwargs):
+        if optimizer_rate_schedule not in OPTIMIZER_RATE_SCHEDULES:
+            raise ValueError(f"Unsupported optimizer rate schedule: {optimizer_rate_schedule}")
         self.actor_learning_rate = actor_learning_rate
         self.critic_learning_rate = critic_learning_rate
         self.entropy_learning_rate = entropy_learning_rate
+        self.optimizer_rate_schedule = optimizer_rate_schedule
+        self._optimizer_completed_episodes = 0
+        self._optimizer_episode_budget = None
+        self._optimizer_rate_audit = None
         super().__init__(*args, learning_rate=actor_learning_rate, **kwargs)
 
+    def set_optimizer_episode_progress(self, completed_episodes, episode_budget):
+        """Use actual completed episodes from the frozen rollout allocation."""
+        completed, budget = index(completed_episodes), index(episode_budget)
+        if not 0 <= completed <= budget or budget < 1:
+            raise ValueError("Optimizer progress requires 0 <= completed episodes <= positive budget")
+        self._optimizer_completed_episodes = completed
+        self._optimizer_episode_budget = budget
+
+    def set_optimizer_rate_audit(self, record):
+        """Accept a run-local callback such as a CSV writer's writerow method."""
+        self._optimizer_rate_audit = record
+
+    def _excluded_save_params(self):
+        return [*super()._excluded_save_params(), "_optimizer_rate_audit"]
+
+    def _optimizer_rate_multiplier(self):
+        if self.optimizer_rate_schedule == "constant":
+            return 1.0
+        completed, budget = self._optimizer_completed_episodes, self._optimizer_episode_budget
+        if budget is None:
+            raise ValueError("late_decay_v1 requires a locked completed-episode budget")
+        if 5 * completed <= 3 * budget:
+            return 1.0
+        return 0.2 + 2.0 * (budget - completed) / budget
+
     def _update_learning_rate(self, optimizers):
-        # SB3 resets all supplied optimizers to its shared schedule here.
-        super()._update_learning_rate(optimizers)
-        update_learning_rate(self.actor.optimizer, self.actor_learning_rate)
-        update_learning_rate(self.critic.optimizer, self.critic_learning_rate)
+        # The SB3 base implementation applies one timestep schedule to all
+        # optimizers. Set the actual rates directly from the episode schedule.
+        factor = self._optimizer_rate_multiplier()
+        actor_optimizer = self.actor.optimizer
+        critic_optimizer = self.critic.optimizer
+        update_learning_rate(actor_optimizer, self.actor_learning_rate * factor)
+        update_learning_rate(critic_optimizer, self.critic_learning_rate * factor)
         entropy_optimizer = getattr(self, "ent_coef_optimizer", None)
+        entropy_rate = None
         if entropy_optimizer is not None:
             update_learning_rate(entropy_optimizer, self.entropy_learning_rate)
-        self.logger.record("train/actor_learning_rate", self.actor_learning_rate)
-        self.logger.record("train/critic_learning_rate", self.critic_learning_rate)
+            entropy_rate = entropy_optimizer.param_groups[0]["lr"]
+            self.logger.record("train/entropy_learning_rate", entropy_rate)
+        actor_rate = actor_optimizer.param_groups[0]["lr"]
+        critic_rate = critic_optimizer.param_groups[0]["lr"]
+        self.logger.record("train/learning_rate", actor_rate)
+        self.logger.record("train/actor_learning_rate", actor_rate)
+        self.logger.record("train/critic_learning_rate", critic_rate)
+        if self._optimizer_rate_audit is not None:
+            self._optimizer_rate_audit((
+                self.num_timesteps, self._optimizer_completed_episodes,
+                self._optimizer_episode_budget, self._n_updates, actor_rate, critic_rate, entropy_rate,
+            ))
 
 
 class ConfiguredDDPG(SeparateOptimizerRates, DDPG):

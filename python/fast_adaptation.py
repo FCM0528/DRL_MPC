@@ -373,7 +373,7 @@ def training_lock(template, folder, protocol, *, phase, overrides=None, seed=42,
     return path
 
 
-def run_trials(trials, bridge):
+def run_trials(trials, bridge, *, parallel_algorithms=False):
     train_script=Path(__file__).with_name('train.py')
 
     def train(lane):
@@ -388,9 +388,12 @@ def run_trials(trials, bridge):
                 raise RuntimeError(f'{folder.name} / {algo} failed. See {folder}/driver_{algo}.log')
 
     requested=[(lock,algo) for lock,algos in trials for algo in algos]
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        all_jobs=[pool.submit(train,[(lock,algo) for lock,algo in requested if (algo=='tqc')==quantile])
-                  for quantile in (True,False)]
+    if parallel_algorithms:
+        lanes=[[(lock,algo) for lock,algo in requested if algo==name] for name in ALGORITHMS]
+    else:
+        lanes=[[(lock,algo) for lock,algo in requested if (algo=='tqc')==quantile] for quantile in (True,False)]
+    with ThreadPoolExecutor(max_workers=len(lanes)) as pool:
+        all_jobs=[pool.submit(train,lane) for lane in lanes if lane]
         for job in all_jobs:
             job.result()
     for lock,algos in trials:

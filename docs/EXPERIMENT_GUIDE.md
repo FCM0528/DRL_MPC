@@ -473,3 +473,31 @@ uv @p python/report.py --targeted-study $root --out "reports/all6_targeted_track
 带 `--train` 的调用先独立复算真实存档，并执行六工况零动作及阶跃。通过门槛后开始连续训练。保留旧二进制供历史哈希验证。新源码使用 CMake 独立构建到 `out/python-targeted-calibrated-build`。复用本轮已经启动的同预算 v3 时，用 `--reuse-v3 LOCK BRIDGE DRIVER_EXIT` 冻结原锁及二进制，将新结果写入 `reward_calibrated`。v4 提升门槛记录在实验的 `protocol.json`。主报告的五控制器图只使用 `decision.json` 选出的冻结方案。学习曲线以实际快照完成的 Episode 为横坐标。TQC 的 `drop=1/2/3` 列表示同一冻结网络上的截断读数。Critic 与确定性轨迹的实际折扣回报差是诊断信号，TQC 还含熵目标和策略采样差异。
 
 如果两组训练已完成而审计在最终回放前中断，使用 `python/targeted_tracking.py --finish V3_LOCK V4_LOCK V3_BRIDGE V4_BRIDGE --out REWARD_ROOT` 核验并回放已保存模型。该入口复用通过哈希检查的成品。遇到未完成的回放目录时，使用独立的 `replay_verified` 目录。六位有效数字的决策日志处于 float32 舍入边界时，用全精度原生步损失复算、核对实际经验池及日志的舍入区间。
+
+## v2＋1.30 完整训练与收敛复核
+
+从快速执行实验的真实锁继承六工况、18 套固定 MPC、四维请求、Weak 零点、20 维观测和 v2 奖励。三算法 Seed 42，各从随机权重和空经验池开始。每工况完赛 500 回合。指定的 600、1,200、1,800、2,400 在相应真实决策更新后保存，3,000 使用 final。所有训练内曲线使用实际固定进度回放，不作独立选模。
+
+```powershell
+$env:OMP_NUM_THREADS='1'
+$env:MKL_NUM_THREADS='1'
+$env:OPENBLAS_NUM_THREADS='1'
+$env:PYTHONDONTWRITEBYTECODE='1'
+$p=@('run','--offline','--no-project','--with-requirements','python/requirements.txt','python')
+$base='D:/DRL_MPC_runs/all6_fast_adaptation_drl_20261125_192650/pilots/weight/w1p30_np2/study_lock.json'
+$stamp=Get-Date -Format yyyyMMdd_HHmmss
+$root="D:/DRL_MPC_runs/all6_algorithm_convergence_$stamp"
+$bridge='out/python-rl-build/Release/MPC_RL_Bridge.exe'
+$controller='out/python-rl-build/Release/MPC_DoubleLaneChange.exe'
+uv @p python/convergence_study.py --reference $base --bridge $bridge --controller $controller --out $root
+if($LASTEXITCODE -ne 0){throw 'Standard v2 fast-execution study failed'}
+uv @p python/report.py --convergence-study $root --out "reports/all6_algorithm_convergence_$stamp"
+```
+
+已完成训练后的回放可以用 `convergence_study.py --finish --bridge BRIDGE --out EXISTING_ROOT` 继续验收。报告分别统计 36 项 Peak/MAE 和 18 项 RMSE。相邻两个降幅都达到 2% 才记入实际差距达标。每项报告逐工况数据，并记录相对同工况 Neutral 的最差比、双段改善和稳定性。
+
+`configs/rl_training_late_decay_v1.ini` 仅设置了新的学习率调度。锁定同预算候选时，保持所有其余优化器及环境参数。按训练已完赛回合比例计算，前 60% 保持初始值，之后线性降到 20%。TQC 熵优化器保持原学习率。候选的 `optimizer_rates.csv` 每次读取实际优化器参数组，包含已完成回合与真实决策。只有标准组存在后期退化且独立开发验证可用，才执行该候选。独立工况注册及冻结见[数据集指南](DATASET_GUIDE.md)。
+
+使用 `convergence_study.py --prepare-late-decay STANDARD_RUN DEV_SELECTION_JSON --bridge BRIDGE --out NEW_CANDIDATE_ROOT` 生成候选训练锁。入口核验标准 TD3 在 1,800 和 3,000 回合的独立回放，并要求至少一项分段 Peak 或 MAE 退化超过 10%。通过后对三算法分别使用 `train.py --all6-lock NEW_CANDIDATE_ROOT/candidate/study_lock.json --algorithm ALGO --bridge BRIDGE --out NEW_CANDIDATE_ROOT/candidate/ALGO`，采用相同验证协议复核。
+
+`isolated_case_diagnostic.py --shared STANDARD_RUN --bridge BRIDGE` 检查指定的两种困难工况。共享 final 和 1,800 回合均需合法，某一算法的分段 Peak 或 MAE 高于同工况 1,800 回合或 Neutral 的 110% 才触发。加 `--out NEW_DIAGNOSTIC_RUN` 仅对触发工况分别训练三个算法，每组以独立初始权重完成 500 回合。对照表同时列出该工况曝光和总决策预算，诊断模型单独存档。

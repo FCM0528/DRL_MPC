@@ -14,11 +14,18 @@ from scenario import resolve_simfile, read_scenario
 
 
 def run_policy(algorithm, model_path, bridge, config, simfile, output, seed=42, *, export_report=False,
-               record_observations=False, diagnostic_source_config=None, action_override=None):
+               record_observations=False, diagnostic_source_config=None, action_override=None, development_plan=None):
     from action_mapping import check_model_contract
     from scenario import controller_policy_signature
 
-    check_model_contract(model_path, diagnostic_source_config or config, simfile=simfile)
+    if development_plan is not None:
+        from development_validation import validate_development_replay
+
+        if diagnostic_source_config is not None or action_override is not None:
+            raise ValueError('Development evaluation requires the complete frozen policy')
+        validate_development_replay(development_plan, algorithm, model_path, bridge, config, simfile)
+    else:
+        check_model_contract(model_path, diagnostic_source_config or config, simfile=simfile)
     if diagnostic_source_config is not None:
         original=controller_policy_signature(diagnostic_source_config)
         changed=controller_policy_signature(config)
@@ -35,6 +42,10 @@ def run_policy(algorithm, model_path, bridge, config, simfile, output, seed=42, 
               "simfile": str(Path(simfile).resolve()), "scenario": read_scenario(simfile), "seed": seed}
     if diagnostic_source_config is not None:
         inputs['diagnostic_source_config']=str(Path(diagnostic_source_config).resolve())
+    if development_plan is not None:
+        from dataset_manager import sha
+
+        inputs.update(development_plan=str(Path(development_plan).resolve()), development_plan_sha256=sha(development_plan))
     (output / "inputs.json").write_text(json.dumps(inputs, indent=2), encoding="utf-8")
     env = CarSimMPCEnv(bridge, config, simfile, output / "solver")
     if model.observation_space.shape != env.observation_space.shape or model.action_space.shape != env.action_space.shape:

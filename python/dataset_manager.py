@@ -24,6 +24,8 @@ TASK = 'lateral_ltarg_v1'
 TYPES = ('double_lane_change', 'sine_steer', 'steady_state_turning',
          'straight_driving', 'acceleration', 'deceleration', 'variable_speed_tracking', 'custom')
 EXPORTS = 'Xcg_TM Ycg_TM Vx Vy Yaw AVz Ax Ay Steer_L1 Steer_R1 Beta Rho_Road AlphL_L1 AlphL_R1 AlphL_L2 AlphL_R2 Fy_L1 Fy_R1 Fy_L2 Fy_R2'.split()
+DEVELOPMENT_VERSION = 'dataset_v3_all6_dev'
+DEVELOPMENT_POINTS = {(62.5, .8), (77.5, .8), (70., .7)}
 
 
 def now():
@@ -152,11 +154,11 @@ def _record_info(root, record):
     return info
 
 
-def register(root, simfile, split, scenario_type='custom', *, baseline_proof=None, notes=''):
+def register(root, simfile, split, scenario_type='custom', *, baseline_proof=None, notes='', parsfile=None):
     root = Path(root).resolve()
     if split not in SPLITS or scenario_type not in TYPES:
         raise ValueError('Unknown split or scenario type')
-    info = describe_case(Path(simfile).resolve(strict=True))
+    info = describe_case(Path(simfile).resolve(strict=True), parsfile_override=parsfile)
     records = registry(root)
     for item in records['scenarios'].values():
         if item['physical_signature'] == info['experiment_signature']:
@@ -352,14 +354,67 @@ def release_all6_study(parent):
     return target
 
 
+def release_development_study(parent, validation_ids, *, out=None):
+    """Attach three accepted validation cases to the unchanged all-six train split."""
+    parent = Path(parent).resolve(strict=True)
+    source, _ = load_dataset(parent)
+    if source['dataset_version'] != 'dataset_v2_all6_train':
+        raise ValueError('Development export requires the original frozen all-six training manifest')
+    validation_ids = tuple(validation_ids)
+    if len(validation_ids) != 3 or len(set(validation_ids)) != 3:
+        raise ValueError('Specify the three distinct, accepted native validation case IDs')
+    root = dataset_root(parent, source)
+    registered = registry(root)['scenarios']
+    reference, = {r['reference_hash'] for r in source['scenarios'].values()}
+    existing = {r['physical_signature'] for r in source['scenarios'].values()}
+    try:
+        development = {key: registered[key] for key in validation_ids}
+    except KeyError as exc:
+        raise ValueError(f'Native development case is not registered: {exc.args[0]}') from exc
+    if {(r['target_speed_kmh'], r['road_friction']) for r in development.values()} != DEVELOPMENT_POINTS:
+        raise ValueError('Expected 62.5/0.8, 77.5/0.8 and 70/0.7 native validation cases')
+    contract, = {(r['vehicle_hash'], r['io_hash']) for r in source['scenarios'].values()}
+    if any(r['split'] != 'validation' or r['physical_signature'] in existing
+           or r['reference_hash'] != reference or (r['vehicle_hash'], r['io_hash']) != contract
+           or not r['enabled'] or r['validation_status'] != 'accepted'
+           or not r['checks']['task_compatible'] or not r.get('solver_acceptance')
+           for r in development.values()):
+        raise ValueError('Development cases must have distinct native signatures, the original contracts and real acceptance')
+    for record in development.values():
+        verify_record(root, record)
+    assignments = dict(source['study_assignments'])
+    for key, record in development.items():
+        assignments[key] = dict(scenario_id=key, original_split='validation', study_split='validation',
+            physical_signature=record['physical_signature'],
+            source_sha256={k: record[k+'_sha256'] for k in ('simfile','parsfile')},
+            reassignment_reason='Development checkpoint evaluation only; excluded from replay buffers')
+    value = {k:v for k,v in source.items() if k not in ('dataset_hash','dataset_root')}
+    value.update(dataset_version=DEVELOPMENT_VERSION, scenarios=source['scenarios']|development,
+        study_assignments=assignments, validation_scenarios=list(validation_ids), independent_validation=True,
+        parent_dataset_hash=source['dataset_hash'], parent_manifest_sha256=sha(parent), created_at=now())
+    value['dataset_hash'] = digest(value)
+    target = Path(out).resolve() if out else parent.with_name(DEVELOPMENT_VERSION+'.json')
+    value['dataset_root'] = os.path.relpath(root, target.parent).replace('\\', '/')
+    write_json(target,value,exclusive=True)
+    load_dataset(target)
+    return target
+
+
 def load_dataset(manifest, *, verify_test_payload=True):
     path = Path(manifest).resolve(strict=True)
     value = read_json(path)
     if digest({k:v for k,v in value.items() if k not in ('dataset_hash', 'dataset_root')}) != value['dataset_hash']:
         raise ValueError('Dataset manifest hash mismatch')
     study=value.get('schema_version')==2
+    development=study and value['dataset_version']==DEVELOPMENT_VERSION
+    supported_study = (value['dataset_version'] == 'dataset_v2_all6_train' and not value['validation_scenarios'])
+    if development:
+        points = [(value['scenarios'][k]['target_speed_kmh'], value['scenarios'][k]['road_friction'])
+                  for k in value['validation_scenarios']]
+        supported_study = (len(points) == 3 and set(points) == DEVELOPMENT_POINTS
+                           and value.get('independent_validation') is True and value.get('independent_test') is False)
     if (value['task_profile'] != TASK or value['sampling_strategy'] != (BALANCED_SAMPLING_RULE if study else SAMPLING_RULE)
-        or study and (value['dataset_version']!='dataset_v2_all6_train' or value['validation_scenarios'] or
+        or study and (not supported_study or
                       value['test_scenarios'] or len(value['train_scenarios'])!=6 or
                       set(value['study_assignments'])!=set(value['scenarios']))):
         raise ValueError('Unsupported task profile or sampling strategy')
@@ -401,6 +456,8 @@ def load_dataset(manifest, *, verify_test_payload=True):
             sets[split].append(info)
     if seen_ids != set(value['scenarios']):
         raise ValueError('Manifest has unassigned scenarios')
+    if development and len({record['reference_hash'] for record in value['scenarios'].values()}) != 1:
+        raise ValueError('Development and training reference trajectories differ')
     return value, sets
 
 
@@ -505,6 +562,7 @@ def main():
     compat.add_argument('--out',required=True)
     compat.add_argument('--snapshot',help='Optional existing run/source_configs directory instead of Git')
     add = sub.add_parser('add'); add.add_argument('--simfile', required=True); add.add_argument('--split', choices=SPLITS, required=True)
+    add.add_argument('--parsfile',help='Explicit paired native Parsfile from the same Browser Run')
     add.add_argument('--type', choices=TYPES, default='custom'); add.add_argument('--baseline-proof'); add.add_argument('--notes', default='')
     imp = sub.add_parser('import'); imp.add_argument('--scenario-set', required=True); imp.add_argument('--baseline-proof', required=True)
     imp.add_argument('--type', choices=TYPES, default='custom')
@@ -513,6 +571,7 @@ def main():
     sub.add_parser('list'); sub.add_parser('validate')
     res = sub.add_parser('restore'); res.add_argument('--from-root', help='Optional complete native dataset backup; default original frozen source paths')
     exp = sub.add_parser('export'); exp.add_argument('--version', required=True); exp.add_argument('--name', default='carsim_lateral'); exp.add_argument('--out')
+    exp.add_argument('--parent-all6'); exp.add_argument('--validation-id',action='append',default=[])
     study=sub.add_parser('release-all6-study'); study.add_argument('--parent',required=True)
     summary = sub.add_parser('summary'); summary.add_argument('--manifest', required=True); summary.add_argument('--out', required=True)
     summary.add_argument('--run', action='append', default=[])
@@ -521,14 +580,22 @@ def main():
         from scenario import restore_config, restore_model_config
         result=str(restore_model_config(args.model,args.out) if args.model else restore_config(args.name,args.out,snapshot=args.snapshot))
     elif args.command == 'add':
-        result = register(root, args.simfile, args.split, args.type, baseline_proof=args.baseline_proof, notes=args.notes)
+        result = register(root, args.simfile, args.split, args.type, baseline_proof=args.baseline_proof,
+                          notes=args.notes, parsfile=args.parsfile)
     elif args.command == 'import':
         from scenario_sets import load_case_sets
         sets = load_case_sets(args.scenario_set)
         result = [register(root, c['simfile'], s, args.type, baseline_proof=args.baseline_proof)
                   for s in SPLITS for c in sets[s]]
     elif args.command == 'export':
-        result = str(release(root, args.version, name=args.name, out=args.out))
+        if args.version == DEVELOPMENT_VERSION:
+            if not args.parent_all6:
+                p.error(f'{DEVELOPMENT_VERSION} requires --parent-all6 and three --validation-id values')
+            result = str(release_development_study(args.parent_all6,args.validation_id,out=args.out))
+        else:
+            if args.parent_all6 or args.validation_id:
+                p.error('Development export options require the independent development version')
+            result = str(release(root, args.version, name=args.name, out=args.out))
     elif args.command == 'release-all6-study':
         result = str(release_all6_study(args.parent))
     elif args.command == 'accept':

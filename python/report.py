@@ -2919,6 +2919,143 @@ def render_targeted_study(source, output):
     return index
 
 
+def render_algorithm_convergence(source,output):
+    """Publish the locked standard final plus fixed-episode diagnostic replays."""
+    import shutil
+    from algorithms import ALGORITHMS
+    from convergence_study import MILESTONES,PRIMARY,SECONDARY
+    from dataset_manager import read_json,sha,write_json
+    from evaluate import write_rows
+    from fast_adaptation import read_rows
+    from paper_style import demo_line,finish
+
+    source,output=Path(source).resolve(strict=True),Path(output).resolve()
+    completed=read_json(source/'finished.json')
+    study=Path(completed['study'])
+    replay=Path(completed.get('replay',study.parent/'replay'))
+    snapshots=source/'milestone_replay'
+    native=read_json(snapshots/'replay_lock.json')
+    if (sha(study)!=completed['study_sha256'] or
+            sha(replay/'policy_replay_metrics.csv')!=completed['final_metrics_sha256'] or
+            sha(snapshots/'checkpoint_metrics.csv')!=completed['milestones_sha256'] or
+            native['metrics_sha256']!=completed['milestones_sha256'] or
+            sha(snapshots/'protocol.json')!=native['protocol_sha256']):
+        raise ValueError('Convergence evidence differs from the frozen locks')
+    render_all6(study,replay,output)
+    rows=read_rows(snapshots/'checkpoint_metrics.csv')
+    if any(sha(row['trace'])!=row['trace_sha256'] for row in rows):
+        raise ValueError('A native checkpoint trace changed')
+    render_checkpoint_convergence(rows,output,'v2_fast_3000')
+    audit=output/'audit'
+    for name in ('checkpoint_metrics.csv','peak_events.csv','replay_lock.json'):
+        shutil.copy2(snapshots/name,audit/f'milestone_{name}')
+    for name in ('zero_action_parity.csv','protocol.json','finished.json'):
+        shutil.copy2(source/name,audit/name)
+    shutil.copytree(source/'diagnostics',audit/'diagnostics')
+
+    ranks=read_rows(output/'algorithm_ranking_by_case.csv')
+    metrics=read_rows(output/'metrics.csv')
+    lookup={(row['scenario_id'],row['controller']):row for row in metrics}
+    ids=sorted({k[0] for k in lookup},key=lambda k:(float(lookup[k,'neutral_mpc']['speed_kmh']),
+                                                    -float(lookup[k,'neutral_mpc']['road_mu'])))
+    cases=[]
+    for case in ids:
+        neutral=lookup[case,'neutral_mpc']
+        subset={r['metric']:r for r in ranks if r['scenario_id']==case}
+        if not set((*PRIMARY,*SECONDARY))<=set(subset):
+            raise ValueError(f'Incomplete nine-metric case ranking: {case}')
+        item=dict(scenario_id=case,speed_kmh=neutral['speed_kmh'],road_mu=neutral['road_mu'])
+        for k,keys in (('primary',PRIMARY),('rmse',SECONDARY),('all',PRIMARY+SECONDARY)):
+            part=[subset[key] for key in keys]
+            item[k+'_strict']=sum(r['hypothesis_supported']=='True' for r in part)
+            item[k+'_margin2']=sum(r['meets_both_margins']=='True' for r in part)
+            item[k+'_tqc_first']=sum(r['tqc_first']=='True' for r in part)
+            item[k+'_td3_beats_ddpg']=sum(float(r['td3'])<float(r['ddpg']) for r in part)
+        for algo in ALGORITHMS:
+            learned=lookup[case,algo]
+            relative={key:float(learned[key])/float(neutral[key]) for key in (*PRIMARY,*SECONDARY)}
+            physical_safe=learned['legal']=='True'
+            item[algo+'_safe']=physical_safe
+            item[algo+'_worst_primary_ratio']=max(relative[k] for k in PRIMARY)
+            item[algo+'_both_wave_primary']=physical_safe and all(relative[k]<1 for k in ('peak1','mae1','peak2','mae2'))
+            item[algo+'_both_wave_all']=physical_safe and all(relative[k]<1 for k in ('peak1','mae1','rmse1','peak2','mae2','rmse2'))
+            item[algo+'_heading_rmse_deg']=float(learned['rmse_heading_deg'])
+            item[algo+'_steering_rate_rms_degps']=float(learned['steering_rate_rms_degps'])
+        cases.append(item)
+    write_rows(output/'case_ranking_summary.csv',cases)
+    totals={k:sum(row[k] for row in cases) for k in cases[0] if k.startswith(('primary_','rmse_','all_'))}
+    totals.update(primary_count=36,rmse_count=18,all_count=54)
+
+    rate_rows=[]
+    chosen={}
+    for row in rows:
+        key=row['algorithm'],int(row['completed_at_checkpoint'])
+        prior=chosen.setdefault(key,row)
+        if row['model_sha256']!=prior['model_sha256']:
+            raise ValueError('A single milestone must share one policy across all cases')
+    for (algo,episode),row in sorted(chosen.items()):
+        if sha(row['model'])!=row['model_sha256']:
+            raise ValueError('Snapshot bytes changed before reading optimizer rates')
+        model=ALGORITHMS[algo].load(row['model'],device='cpu')
+        optimizer=getattr(model,'ent_coef_optimizer',None)
+        rate_rows.append(dict(algorithm=algo,episode=episode,decision=int(row['decision']),updates=model._n_updates,
+            actor_lr=model.actor.optimizer.param_groups[0]['lr'],critic_lr=model.critic.optimizer.param_groups[0]['lr'],
+            entropy_lr=optimizer.param_groups[0]['lr'] if optimizer is not None else None))
+    if len(rate_rows)!=len(ALGORITHMS)*len(MILESTONES):
+        raise ValueError('Expected each reported optimizer milestone')
+    write_rows(output/'optimizer_milestones.csv',rate_rows)
+    fig,axes=plt.subplots(1,2,figsize=(8.5,3))
+    for ax,key,title in zip(axes,('actor_lr','critic_lr'),('Actor learning rate','Critic learning rate'),strict=True):
+        for name in ALGORITHMS:
+            arm=[r for r in rate_rows if r['algorithm']==name]
+            demo_line(ax,name,[r['episode'] for r in arm],[r[key] for r in arm])
+        ax.set(xlabel='Episode',title=title)
+        ax.ticklabel_format(style='sci',axis='y',scilimits=(0,0))
+        ax.grid(alpha=.2)
+    axes[0].legend()
+    finish(fig,output/'figures'/'optimizer_milestones')
+
+    isolated=source/'isolated_cases'
+    isolated_link=''
+    if (isolated/'finished.json').is_file():
+        seal=read_json(isolated/'finished.json')
+        protocol=read_json(isolated/'protocol.json')
+        comparison=isolated/'comparison.csv'
+        if (sha(isolated/'protocol.json')!=seal['protocol_sha256'] or sha(comparison)!=seal['comparison_sha256'] or
+                protocol['shared_finish_sha256']!=sha(source/'finished.json') or protocol['allowed_for_shared_selection']):
+            raise ValueError('Isolated-case evidence differs from the standard study or its lock')
+        for item in read_rows(comparison):
+            if sha(item['trace'])!=item['trace_sha256'] or sha(Path(item['trace']).with_name('report.html'))!=item['cpp_report_sha256']:
+                raise ValueError('Isolated-case native replay changed')
+        folder=audit/'isolated_cases'
+        folder.mkdir()
+        for name in ('comparison.csv','protocol.json','finished.json'):
+            shutil.copy2(isolated/name,folder/name)
+        isolated_link='<p><a href="audit/isolated_cases/comparison.csv">两困难工况的单工况诊断</a>。该对照单独报告曝光量、总预算和闭环指标。</p>'
+
+    metadata=read_json(output/'summary.json')
+    metadata.update(ranking_diagnostics=totals,case_ranking_summary=cases,
+        milestones=list(MILESTONES),development_validation='not evaluated by this training-diagnostic report',
+        selected_stage='one final per algorithm')
+    write_json(output/'summary.json',metadata)
+    table=''.join(f'<tr><td>{r["speed_kmh"]}</td><td>{r["road_mu"]}</td><td>{r["primary_strict"]}/6</td>'
+        f'<td>{r["rmse_strict"]}/3</td><td>{r["all_margin2"]}/9</td><td>{r["all_tqc_first"]}/9</td>'
+        f'<td>{r["all_td3_beats_ddpg"]}/9</td></tr>' for r in cases)
+    body=f'''<section><h1>六工况 v2 快速执行与算法收敛</h1>
+<p>主图使用标准 v2、1.30 权重倍率下各算法锁定的 3,000 回合 final。六工况均参与训练。开发验证和 best 结论需要另行冻结工况与评价。</p>
+<p>严格排序在主要 Peak/MAE 上为 {totals["primary_strict"]}/36，在 RMSE 上为 {totals["rmse_strict"]}/18。全部 54 项中有 {totals["all_margin2"]} 项的相邻差均达到 2%。</p>
+<p><a href="case_ranking_summary.csv">逐工况排序和双段改善</a> · <a href="checkpoint_convergence.csv">实际收敛数据</a> · <a href="optimizer_milestones.csv">优化器实测学习率</a> · <a href="audit/diagnostics/critic_values.csv">Critic 与 TQC 分位数诊断</a> · <a href="audit/zero_action_parity.csv">零动作一致性</a></p>
+<div class="table"><table><thead><tr><th>km/h</th><th>μ</th><th>Peak/MAE 严格</th><th>RMSE 严格</th><th>2% 差</th><th>TQC 第一</th><th>TD3 优于 DDPG</th></tr></thead><tbody>{table}</tbody></table></div>
+{isolated_link}
+<figure><img src="figures/convergence_v2_fast_3000.png" alt="Real CarSim control accuracy over training episodes"></figure>
+<figure><img src="figures/optimizer_milestones.png" alt="Optimizer step sizes saved in checkpoints"></figure></section>'''
+    index=output/'index.html'
+    original=index.read_text(encoding='utf-8')
+    begin=original.index('<h1>')
+    index.write_text(original[:begin]+body+original[begin:],encoding='utf-8')
+    return index
+
+
 def main():
     parser = argparse.ArgumentParser(description="Rebuild training and comparison charts")
     parser.add_argument("evaluation_dir", type=Path, nargs="?")
@@ -2934,6 +3071,7 @@ def main():
     parser.add_argument('--fast-adaptation',type=Path,help='Render the frozen rate and single-factor pilot artifacts')
     parser.add_argument('--phase-study',type=Path,help='Render the sealed phase-aware environment experiment')
     parser.add_argument('--targeted-study',type=Path,help='Render only the retained targeted tracking policy')
+    parser.add_argument('--convergence-study',type=Path,help='Render the sealed standard v2 3000-episode study')
     parser.add_argument('--strong-tuning',type=Path,help='Frozen scenario Strong MPC search and audit; append to the wave report or render alone')
     parser.add_argument("--dataset-manifest", type=Path, default=Path("datasets/carsim/manifests/dataset_v1.json"))
     parser.add_argument('--locked-validation',action='store_true',help='Plot existing evaluate_dual output, with frozen historical 70 km/h metrics')
@@ -2942,6 +3080,11 @@ def main():
     parser.add_argument('--out',type=Path,help='New figure directory for locked validation')
     parser.add_argument('--case',type=int,default=0)
     args = parser.parse_args()
+    if args.convergence_study:
+        if not args.out:
+            parser.error('--convergence-study requires --out')
+        print(render_algorithm_convergence(args.convergence_study,args.out))
+        return
     if args.targeted_study:
         if not args.out:
             parser.error('--targeted-study requires --out')
