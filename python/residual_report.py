@@ -30,9 +30,18 @@ def range_rows(root, prior_report):
     hist={r['scenario_id']:r for r in table(prior_report/'scenario_horizon_config.csv')}
     saturation={(r['scenario_id'],r['algorithm']):r for r in table(prior_report/'policy/action_diagnostics.csv')
                 if r['tuning']=='np'}
-    return [{**row,'old_np_min':hist[sig]['np_min'],'old_np_max':hist[sig]['np_max'],
-             **{a+'_a_np_saturation':saturation[sig,a]['requested_saturated_fraction']
-                for a in ('ddpg','td3','tqc')}} for (sig,_),row in audit.items()]
+    prior_scan=table(prior_report/'np_nc_joint_sweep.csv')+table(prior_report/'np_nc_local_search.csv')
+    enriched=[]
+    for (sid,_),row in audit.items():
+        result=dict(row,old_np_min=hist[sid]['np_min'],old_np_max=hist[sid]['np_max'],
+                    **{a+'_a_np_saturation':saturation[sid,a]['requested_saturated_fraction']
+                       for a in ('ddpg','td3','tqc')})
+        for edge in ('np_min','np_max'):
+            records=[r for r in prior_scan if r['scenario_id']==sid and r['nc']==row['nc'] and r['np']==row[edge]]
+            result[edge+'_prior_records']=len(records)
+            result[edge+'_prior_legal_records']=sum(r['legal']=='True' for r in records)
+        enriched.append(result)
+    return enriched
 
 
 def ramp_rows(lock, bases):
@@ -92,7 +101,7 @@ def describe_ranks(rows, destination, stage):
 
 
 def formal_comparison(output, policy, refs, base):
-    rows=[]
+    rows=[]; summary={}
     for row in policy:
         sig=row['physical_signature']; algo=row['controller']
         comparison={name:next(r for r in part if r['physical_signature']==sig and r['controller']==algo)
@@ -100,11 +109,17 @@ def formal_comparison(output, policy, refs, base):
         comparison.update({name:payload['metrics'] for name,payload in base['cases'][sig]['baselines'].items()})
         for label,reference in comparison.items():
             both=all(float(row[k])<float(reference[k]) for k in ('peak1','peak2','mae1','mae2'))
+            totals=summary.setdefault((algo,label),[0,0])
+            totals[0]+=int(both)
+            totals[1]+=1
             rows.extend(dict(identity(base['cases'][sig]),algorithm=algo,reference=label,metric=k,
                              value_m=float(row[k]),reference_m=float(reference[k]),
                              improvement_pct=100*(1-float(row[k])/float(reference[k])),both_waves_improved=both)
                         for k in (*PRIMARY,'rmse1','rmse2','rmse_y_m'))
     write_table(output/'absolute_lateral_comparison.csv',rows)
+    write_table(output/'both_waves_improvement.csv',
+                [dict(algorithm=a,reference=b,both_waves_improved=counts[0],cases=counts[1])
+                 for (a,b),counts in summary.items()])
 
 
 def render(root, output, prior_report, legacy_bridge, historical_3000):
@@ -148,7 +163,13 @@ def render(root, output, prior_report, legacy_bridge, historical_3000):
             write_table(output/filename,rows)
     for filename,settings in EXPERIMENTS.items():
         if (root/filename).is_file():
-            shutil.copyfile(root/filename,output/filename)
+            if filename=='tqc_quantile_ablation.csv':
+                results=table(root/filename)
+                drops={r['drop'] for r in results}
+                write_table(output/filename,results+[dict(drop=d,status='running' if (root/f'tqc_drop{d}_600').exists()
+                           else 'not_executed') for d in ('1','2','3') if d not in drops])
+            else:
+                shutil.copyfile(root/filename,output/filename)
         else:
             status_rows=[]
             for name in settings:
@@ -156,8 +177,11 @@ def render(root, output, prior_report, legacy_bridge, historical_3000):
                     status_rows.extend(dict(candidate=name,status='completed',**score(trained[name],a_rows,algo))
                                        for algo in ('ddpg','td3','tqc'))
                 else:
+                    active=(name in ('B','B_fixed16','C') and (root/f'{name}_600').exists() or
+                            name.startswith('drop') and (root/f'tqc_{name}_600').exists() or
+                            name in ('constant','late_decay_v1') and (root/'formal_3000').exists())
                     status_rows.append(dict(candidate=name,status='historical_reference' if name=='A' else
-                                            ('running' if name in ('B','B_fixed16') else 'not_executed')))
+                                            ('running' if active else 'not_executed')))
             write_table(output/filename,status_rows)
     if (root/'low_grip_intervention.csv').is_file():
         native=output/'intervention_samples'
@@ -207,6 +231,15 @@ def render(root, output, prior_report, legacy_bridge, historical_3000):
             final_status.append(dict(row,passed=row['safe'] and row['peak_y_m']>=5 and row['mae_y_m']>=5
                                      and row['worst_primary_gain_pct']>=-2))
         write_table(output/'formal_acceptance.csv',final_status)
+        diagnostics=output/'td3_final_control_samples'
+        diagnostics.mkdir()
+        for row in table(root/'td3_decay_comparison.csv'):
+            if row['milestone']!='3000':
+                continue
+            trace=Path(row['trace'])
+            if sha(trace)!=row['trace_sha256']:
+                raise ValueError('TD3 decay comparison trace changed')
+            export_columns(trace,diagnostics/f'{row["schedule"]}_{row["scenario_id"]}.csv',CONTROL_FIELDS)
     ranked=describe_ranks(used,output/'algorithm_ranking_by_case.csv',phase if finished.is_file() else 'A_600_reference')
     pilot_rank={}
     for name,rows in trained.items():

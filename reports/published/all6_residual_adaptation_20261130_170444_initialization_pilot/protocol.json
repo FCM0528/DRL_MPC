@@ -1,0 +1,62 @@
+{
+  "version": "case_residual_adaptation_v1",
+  "reference_study": "[local artifact]",
+  "reference_sha256": "1fe34bd5fa3443d9012ca35118412bf0c2b834ba8ff1e56e0cfefb17893dd858",
+  "scan_sha256": {
+    "np_nc_joint_sweep.csv": "4e1689aece7accad823e557baa2387a00114c0f49297e52a9e7f352e063d31f9",
+    "np_nc_local_search.csv": "6416e8394fe61ad14023e92cc6ace3dd6a5c31063cc0d443fde554e1f228401d",
+    "np_nc_pareto_candidates.csv": "3ce303fee825cc33c70493f080b34818f2d42010c3453b0ed644918af2cd6694"
+  },
+  "baseline_map_sha256": "a420a41503e0eecff6925e0e704d724dd0d4f862d5a7f13b8d7cf29ff5a2571e",
+  "ranges": {
+    "60": [
+      20,
+      36
+    ],
+    "65": [
+      22,
+      36
+    ],
+    "70": [
+      28,
+      44
+    ],
+    "75": [
+      28,
+      44
+    ],
+    "80": [
+      28,
+      48
+    ]
+  },
+  "arms": {
+    "B": [
+      "weak",
+      0
+    ],
+    "B_fixed16": [
+      "weak",
+      16
+    ],
+    "C": [
+      "neutral",
+      16
+    ]
+  },
+  "seed": 42,
+  "episodes_per_case": 100,
+  "endpoint_safety": "Both real endpoint requests using original weight centers; 80 km/h upper cap can fall from 48 to 44 then to the old upper bound. Other failed extremes fall back to the old bound.",
+  "advancement": "All cases must be safe for each algorithm. Compare six-case means of primary lateral errors and both wave means. Any safe arm with positive mean lateral improvement in at least one algorithm warrants bounded mechanism research. Final target is +5% Peak and MAE and <=2% local loss.",
+  "mechanism": {
+    "tqc_drops": [
+      1,
+      2,
+      3
+    ],
+    "td3_late_decay": true,
+    "ddpg_late_decay": true,
+    "tqc_late_decay": true
+  },
+  "formal_episodes_per_case": 500
+}

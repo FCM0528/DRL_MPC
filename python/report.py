@@ -2257,6 +2257,7 @@ def render_all6(lock_path, replay, output):
         fixed_name+'_metrics','training_exposure','training_summary','episode_returns','segment_metrics','segment_gains','six_case_gmin')+
         (('algorithm_ranking_by_case','action_diagnostics') if upgraded else ()))
     title='六工况共享四维 DRL-MPC · 训练内诊断'
+    initialization='Neutral' if all(case.get('initialization_role')=='neutral' for case in lock['cases'].values()) else 'Weak'
     metric_labels=('speed_kmh','road_mu','controller','rmse_y_m','rmse_heading_deg','rmse_course_deg','peak1','peak2',
         'rmse1','rmse2','peak_measured_ay_mps2','peak_measured_beta_deg','qp_failures','terminated','legal')
     rank_section=''
@@ -2270,7 +2271,7 @@ def render_all6(lock_path, replay, output):
 <style>body{{font:16px "Times New Roman",SimHei,serif;max-width:1100px;margin:30px auto;padding:0 18px}} .table{{overflow:auto}}table{{border-collapse:collapse}}td,th{{padding:6px 9px;border-bottom:1px solid #ddd;white-space:nowrap}}figure{{margin:24px auto;max-width:890px}}img{{width:100%}}figcaption{{text-align:center}}</style>
 <h1>{title}</h1><p>dataset_v2_all6_train · seed 42 · 每算法 {episodes} 个完整回合。三组各自使用同一冻结工况序列和独立经验池。
 主图策略均为 final。实验数据全部来自六个训练工况。独立验证及测试尚未建立。</p>
-<p>四维策略在各工况的 Weak MPC 权重上调参，奖励以该工况的 Neutral 分段指标归一。固定权重整定的收益独立于策略学习。</p>
+<p>四维策略从各工况的 {initialization} MPC 参数开始，奖励以该工况的 Neutral 分段指标归一。固定权重整定的收益独立于策略学习。</p>
 <p>{links} · <a href="model_selection.json">模型及检查点 SHA256</a> · <a href="audit/study_lock.json">冻结研究契约</a></p>
 <h2>训练与经验池</h2>{table(training,('algorithm','completed_episodes','collected_decisions','replay_samples','gradient_updates','qp_failures','safety_abnormal_episodes'))}
 {plot('training')}{plot('reward_by_case')}
