@@ -1,0 +1,13 @@
+{
+  "source_git_commit": "182a09142bb57d759ee4d76e30caf21c2ba4cd13",
+  "source_report": "all6_algorithm_convergence_20261130_093154_verified",
+  "source_index_sha256": "364ba044ab0b2a5371d2a4c77ef609c1aa77820bb1952cb9f908d63e5a80ccad",
+  "training_study_sha256": "5d974091a1ee078e78741605f81418783866fa14c13b1972aaaf81c22a2f4821",
+  "replay_lock_sha256": "d195077699db4912c870e3cd41d9e0414f8777901140ced205bdac0cf9fb40af",
+  "main_figures": "final_training_diagnostic",
+  "selected_models": {
+    "ddpg": "eadf29b194a4ff89bbcd799c73fae97cbc8a9665a32abc05b68cd0dcc042105a",
+    "td3": "801bd8d63b8a3a3c6728575c43651bd7024465e5b00c736d704c396a9bc1bc12",
+    "tqc": "f7470d82788609dcf4e6f815dda72bbf5a0a3af72107ca8f3d0fce135ea19a75"
+  }
+}

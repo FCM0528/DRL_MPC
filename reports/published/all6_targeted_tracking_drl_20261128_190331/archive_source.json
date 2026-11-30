@@ -1,7 +1,13 @@
 {
-  "report": "双波段横向定向实验",
   "source_git_commit": "d291c59688c4a31943a2299acf4bed0485c2fcd8",
-  "source_report": "reports/all6_targeted_tracking_drl_20261128_190331",
+  "source_report": "all6_targeted_tracking_drl_20261128_190331",
   "source_index_sha256": "8632fbedc0d018771a41b42d199ca6abfc55ab9b11087dd0c81f6f4358550e46",
-  "format": "Git presentation copy; numeric results and image bytes preserved; local paths replaced"
+  "training_study_sha256": "931f877ffbe692c5ef9b8dbfde1839c9456e61af1680c3f499b77ca786454a99",
+  "replay_lock_sha256": "4df1b74ae0a3a02389701b4e7c9b8b764a88715cb1223f5fbc1f33538fdd9634",
+  "main_figures": "final_training_diagnostic",
+  "selected_models": {
+    "ddpg": "0a92636020983c6911a10959804d25fa8d85965a12358f9a10da797e944198fa",
+    "td3": "6155e32a88090b7eb26c5c4b05fa555c76cd00322ffa31ff93bdb06fca34db0d",
+    "tqc": "fe42d2078e71d74f61d38b898906e4d9243037c65ed2b524851da039095dee68"
+  }
 }

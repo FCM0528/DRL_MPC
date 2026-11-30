@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="620" viewBox="0 0 1160 620">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="580" y="44" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#152b45">MPC steering feedforward curvature</text>
+<rect x="180.0000" y="103.0000" width="940.0000" height="415.0000" fill="#f9fbfe" stroke="#cbd5e1"/>
+<line x1="180.0000" x2="180.0000" y1="103.0000" y2="518.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="180.0000" y="544.0000" text-anchor="middle" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">0</text>
+<line x1="258.3333" x2="258.3333" y1="103.0000" y2="518.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="258.3333" y="544.0000" text-anchor="middle" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">10</text>
+<line x1="336.6667" x2="336.6667" y1="103.0000" y2="518.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="336.6667" y="544.0000" text-anchor="middle" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">20</text>
+<line x1="415.0000" x2="415.0000" y1="103.0000" y2="518.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="415.0000" y="544.0000" text-anchor="middle" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">30</text>
+<line x1="493.3333" x2="493.3333" y1="103.0000" y2="518.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="493.3333" y="544.0000" text-anchor="middle" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">40</text>
+<line x1="571.6667" x2="571.6667" y1="103.0000" y2="518.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="571.6667" y="544.0000" text-anchor="middle" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">50</text>
+<line x1="650.0000" x2="650.0000" y1="103.0000" y2="518.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="650.0000" y="544.0000" text-anchor="middle" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">60</text>
+<line x1="728.3333" x2="728.3333" y1="103.0000" y2="518.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="728.3333" y="544.0000" text-anchor="middle" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">70</text>
+<line x1="806.6667" x2="806.6667" y1="103.0000" y2="518.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="806.6667" y="544.0000" text-anchor="middle" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">80</text>
+<line x1="885.0000" x2="885.0000" y1="103.0000" y2="518.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="885.0000" y="544.0000" text-anchor="middle" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">90</text>
+<line x1="963.3333" x2="963.3333" y1="103.0000" y2="518.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="963.3333" y="544.0000" text-anchor="middle" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">100</text>
+<line x1="1041.6667" x2="1041.6667" y1="103.0000" y2="518.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="1041.6667" y="544.0000" text-anchor="middle" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">110</text>
+<line x1="1120.0000" x2="1120.0000" y1="103.0000" y2="518.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="1120.0000" y="544.0000" text-anchor="middle" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">120</text>
+<line x1="180.0000" x2="1120.0000" y1="518.0000" y2="518.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="167.0000" y="523.0000" text-anchor="end" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">-0.030</text>
+<line x1="180.0000" x2="1120.0000" y1="448.8333" y2="448.8333" stroke="#e4eaf1" stroke-width="1"/>
+<text x="167.0000" y="453.8333" text-anchor="end" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">-0.020</text>
+<line x1="180.0000" x2="1120.0000" y1="379.6667" y2="379.6667" stroke="#e4eaf1" stroke-width="1"/>
+<text x="167.0000" y="384.6667" text-anchor="end" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">-0.010</text>
+<line x1="180.0000" x2="1120.0000" y1="310.5000" y2="310.5000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="167.0000" y="315.5000" text-anchor="end" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">0.000</text>
+<line x1="180.0000" x2="1120.0000" y1="241.3333" y2="241.3333" stroke="#e4eaf1" stroke-width="1"/>
+<text x="167.0000" y="246.3333" text-anchor="end" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">0.010</text>
+<line x1="180.0000" x2="1120.0000" y1="172.1667" y2="172.1667" stroke="#e4eaf1" stroke-width="1"/>
+<text x="167.0000" y="177.1667" text-anchor="end" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">0.020</text>
+<line x1="180.0000" x2="1120.0000" y1="103.0000" y2="103.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="167.0000" y="108.0000" text-anchor="end" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">0.030</text>
+<text x="650.0000" y="595" text-anchor="middle" font-family="Segoe UI,Arial" font-size="19" fill="#33475d">Longitudinal position X (m)</text>
+<text transform="translate(36,310.5000) rotate(-90)" text-anchor="middle" font-family="Segoe UI,Arial" font-size="19" fill="#33475d">Curvature (1/m)</text>
+<defs><clipPath id="plotclip"><rect x="180.0000" y="103.0000" width="940.0000" height="415.0000"/></clipPath></defs>
+<polyline fill="none" clip-path="url(#plotclip)" stroke="#e96932" stroke-width="3.1000" stroke-linecap="round" stroke-linejoin="round" points="185.5938,310.0101 192.5475,309.8453 199.4966,309.6642 206.4414,309.4668 213.3825,309.2480 220.3203,309.0013 227.2552,308.7188 234.1872,308.3894 241.1164,308.0022 248.0430,307.5469 254.9679,307.0100 261.8921,306.3777 268.8168,305.6339 275.7426,304.7592 282.6698,303.7326 289.5983,302.5303 296.5281,301.1249 303.4590,299.4861 310.3911,297.5806 317.3243,295.3736 324.2586,292.8290 331.1938,289.9089 338.1297,286.5785 345.0662,282.8087 352.0028,278.5796 358.9390,273.8842 365.8745,268.7360 372.8087,263.1791 379.7410,257.2938 386.6709,251.2032 393.5980,245.0856 400.5215,239.1759 407.4410,233.7630 414.3559,229.1910 421.2657,225.8453 428.1698,224.1204 435.0675,224.3967 441.9583,227.0078 448.8416,232.1972 455.7178,240.0810 462.5875,250.6231 469.4522,263.6221 476.3139,278.7137 483.1744,295.3883 490.0363,313.0264 496.9018,330.9457 503.7722,348.4584 510.6486,364.9311 517.5324,379.8375 524.4247,392.7990 531.3258,403.6126 538.2357,412.2591 545.1538,418.8883 552.0791,423.7929 559.0086,427.3756 565.9366,430.1047 572.8590,432.4595 579.7744,434.8921 586.6813,437.7892 593.5782,441.4334 600.4639,445.9753 607.3374,451.4142 614.1983,457.5807 621.0452,464.1248 627.8770,470.5204 634.6925,476.0850 641.4905,480.0178 648.2697,481.4608 655.0289,479.5799 661.7663,473.6558 668.4781,463.1776 675.1570,447.9453 681.8047,428.0766 688.4329,404.0026 695.0519,376.4599 701.6732,346.4469 708.3050,315.1832 714.9530,284.0184 721.6210,254.3319 728.3103,227.4167 735.0222,204.3695 741.7578,185.9916 748.5187,172.7474 755.3063,164.7380 762.1193,161.7259 768.9508,163.1828 775.7911,168.3608 782.6379,176.4016 789.4906,186.4359 796.3485,197.6579 803.2107,209.3756 810.0764,221.0336 816.9445,232.2175 823.8136,242.6461 830.6774,252.1486 837.5301,260.6471 844.3816,268.1492 851.2428,274.7026 858.1233,280.3772 865.0300,285.2541 871.9650,289.4176 878.9274,292.9490 885.9143,295.9257 892.9198,298.4234 899.9324,300.5100 906.9422,302.2437 913.9484,303.6814 920.9517,304.8737 927.9525,305.8598 934.9507,306.6743 941.9472,307.3479 948.9458,307.9035 955.9511,308.3616 962.9653,308.7408 969.9907,309.0532 977.0322,309.3098 984.0940,309.5230 991.1780,309.6978 998.2824,309.8420 1005.3972,309.9606 1012.5099,310.0573 1019.6181,310.1378 1026.7238,310.2022 1033.8270,310.2563 1040.9278,310.3001 1048.0262,310.3354 1055.1225,310.3660 1062.2195,310.3890 1069.3186,310.4093 1076.4174,310.4262 1083.5133,310.4388 1090.6054,310.4505 1097.6939,310.4602 1104.7790,310.4677 1111.8610,310.4755 1118.9397,310.4820 "/>
+<line x1="856.0000" y1="76" x2="888.0000" y2="76" stroke-width="3.1000" stroke="#e96932"/>
+<text x="895.0000" y="82" font-family="Segoe UI,Arial" font-size="16" fill="#33475d">Spatial estimate</text>
+</svg>

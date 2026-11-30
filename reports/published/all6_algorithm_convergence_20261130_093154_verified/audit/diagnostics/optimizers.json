@@ -1,0 +1,28 @@
+[
+  {
+    "algorithm": "td3",
+    "cohort": "v2_fast_3000",
+    "model_sha256": "801bd8d63b8a3a3c6728575c43651bd7024465e5b00c736d704c396a9bc1bc12",
+    "actual_gradient_updates": 238450,
+    "actor_optimizer_steps": [
+      119225
+    ],
+    "actor_lr": 0.0003,
+    "critic_lr": 0.0003,
+    "policy_delay": 2,
+    "target_noise": 0.2
+  },
+  {
+    "algorithm": "tqc",
+    "cohort": "v2_fast_3000",
+    "model_sha256": "f7470d82788609dcf4e6f815dda72bbf5a0a3af72107ca8f3d0fce135ea19a75",
+    "actual_gradient_updates": 238450,
+    "actor_optimizer_steps": [
+      238450
+    ],
+    "actor_lr": 0.0001,
+    "critic_lr": 0.0003,
+    "policy_delay": null,
+    "target_noise": null
+  }
+]

@@ -1,7 +1,13 @@
 {
-  "report": "四维快速执行与参数限速实验",
   "source_git_commit": "d4fc0800aa900c8eb895cfdfc4a7b5c33c4047fd",
-  "source_report": "reports/all6_fast_adaptation_drl_20261125_192650_verified",
+  "source_report": "all6_fast_adaptation_drl_20261125_192650_verified",
   "source_index_sha256": "e8db7f61e995928c1a2048bb67fa2ed52f4b3bd4dc7723dcd6f60f56e374612f",
-  "format": "Git presentation copy; numeric results and image bytes preserved; local paths replaced"
+  "training_study_sha256": "931f877ffbe692c5ef9b8dbfde1839c9456e61af1680c3f499b77ca786454a99",
+  "replay_lock_sha256": "4df1b74ae0a3a02389701b4e7c9b8b764a88715cb1223f5fbc1f33538fdd9634",
+  "main_figures": "final_training_diagnostic",
+  "selected_models": {
+    "ddpg": "0a92636020983c6911a10959804d25fa8d85965a12358f9a10da797e944198fa",
+    "td3": "6155e32a88090b7eb26c5c4b05fa555c76cd00322ffa31ff93bdb06fca34db0d",
+    "tqc": "fe42d2078e71d74f61d38b898906e4d9243037c65ed2b524851da039095dee68"
+  }
 }

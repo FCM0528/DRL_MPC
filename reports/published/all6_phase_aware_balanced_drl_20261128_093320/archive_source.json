@@ -1,7 +1,13 @@
 {
-  "report": "阶段感知与均衡回放消融",
   "source_git_commit": "758d4be008e90185fae804232bb42d4db3aa266e",
-  "source_report": "reports/all6_phase_aware_balanced_drl_20261128_093320",
+  "source_report": "all6_phase_aware_balanced_drl_20261128_093320",
   "source_index_sha256": "9e15cdef1cd6aa7f518c48add843e2f8d8ac3b14344c16cbdfa511d6d53659de",
-  "format": "Git presentation copy; numeric results and image bytes preserved; local paths replaced"
+  "training_study_sha256": "72e38c03ab33c48570d6e51b76bdc6988a0b3e82157ca50c33f99b2886899e15",
+  "replay_lock_sha256": "ccf64bb3b8b80e73011cc1a5238b7b412d0e34ab874b2a9820acf38f4930265e",
+  "main_figures": "final_training_diagnostic",
+  "selected_models": {
+    "ddpg": "c6350caa6ba0f45891b87f5b956928723695e1543ffbbf343b484f61b53738d1",
+    "td3": "748287e5c2de9d27e6f753762c12ab85e92b6f2feebb6e73c34e2582c66b6581",
+    "tqc": "2c1ac7d6a1671c2a95560d51213b1c3a1cb42675b505371d2dfc21a2f5c29b9e"
+  }
 }

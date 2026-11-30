@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="620" viewBox="0 0 1160 620">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="580" y="44" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#152b45">Applied MPC Qpsi</text>
+<rect x="180.0000" y="103.0000" width="940.0000" height="415.0000" fill="#f9fbfe" stroke="#cbd5e1"/>
+<line x1="180.0000" x2="180.0000" y1="103.0000" y2="518.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="180.0000" y="544.0000" text-anchor="middle" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">0</text>
+<line x1="258.3333" x2="258.3333" y1="103.0000" y2="518.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="258.3333" y="544.0000" text-anchor="middle" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">10</text>
+<line x1="336.6667" x2="336.6667" y1="103.0000" y2="518.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="336.6667" y="544.0000" text-anchor="middle" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">20</text>
+<line x1="415.0000" x2="415.0000" y1="103.0000" y2="518.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="415.0000" y="544.0000" text-anchor="middle" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">30</text>
+<line x1="493.3333" x2="493.3333" y1="103.0000" y2="518.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="493.3333" y="544.0000" text-anchor="middle" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">40</text>
+<line x1="571.6667" x2="571.6667" y1="103.0000" y2="518.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="571.6667" y="544.0000" text-anchor="middle" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">50</text>
+<line x1="650.0000" x2="650.0000" y1="103.0000" y2="518.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="650.0000" y="544.0000" text-anchor="middle" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">60</text>
+<line x1="728.3333" x2="728.3333" y1="103.0000" y2="518.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="728.3333" y="544.0000" text-anchor="middle" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">70</text>
+<line x1="806.6667" x2="806.6667" y1="103.0000" y2="518.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="806.6667" y="544.0000" text-anchor="middle" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">80</text>
+<line x1="885.0000" x2="885.0000" y1="103.0000" y2="518.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="885.0000" y="544.0000" text-anchor="middle" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">90</text>
+<line x1="963.3333" x2="963.3333" y1="103.0000" y2="518.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="963.3333" y="544.0000" text-anchor="middle" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">100</text>
+<line x1="1041.6667" x2="1041.6667" y1="103.0000" y2="518.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="1041.6667" y="544.0000" text-anchor="middle" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">110</text>
+<line x1="1120.0000" x2="1120.0000" y1="103.0000" y2="518.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="1120.0000" y="544.0000" text-anchor="middle" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">120</text>
+<line x1="180.0000" x2="1120.0000" y1="518.0000" y2="518.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="167.0000" y="523.0000" text-anchor="end" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">-20000</text>
+<line x1="180.0000" x2="1120.0000" y1="466.1250" y2="466.1250" stroke="#e4eaf1" stroke-width="1"/>
+<text x="167.0000" y="471.1250" text-anchor="end" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">0</text>
+<line x1="180.0000" x2="1120.0000" y1="414.2500" y2="414.2500" stroke="#e4eaf1" stroke-width="1"/>
+<text x="167.0000" y="419.2500" text-anchor="end" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">20000</text>
+<line x1="180.0000" x2="1120.0000" y1="362.3750" y2="362.3750" stroke="#e4eaf1" stroke-width="1"/>
+<text x="167.0000" y="367.3750" text-anchor="end" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">40000</text>
+<line x1="180.0000" x2="1120.0000" y1="310.5000" y2="310.5000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="167.0000" y="315.5000" text-anchor="end" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">60000</text>
+<line x1="180.0000" x2="1120.0000" y1="258.6250" y2="258.6250" stroke="#e4eaf1" stroke-width="1"/>
+<text x="167.0000" y="263.6250" text-anchor="end" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">80000</text>
+<line x1="180.0000" x2="1120.0000" y1="206.7500" y2="206.7500" stroke="#e4eaf1" stroke-width="1"/>
+<text x="167.0000" y="211.7500" text-anchor="end" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">100000</text>
+<line x1="180.0000" x2="1120.0000" y1="154.8750" y2="154.8750" stroke="#e4eaf1" stroke-width="1"/>
+<text x="167.0000" y="159.8750" text-anchor="end" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">120000</text>
+<line x1="180.0000" x2="1120.0000" y1="103.0000" y2="103.0000" stroke="#e4eaf1" stroke-width="1"/>
+<text x="167.0000" y="108.0000" text-anchor="end" font-family="Segoe UI,Arial" font-size="15" fill="#52657c">140000</text>
+<text x="650.0000" y="595" text-anchor="middle" font-family="Segoe UI,Arial" font-size="19" fill="#33475d">Longitudinal position X (m)</text>
+<text transform="translate(36,310.5000) rotate(-90)" text-anchor="middle" font-family="Segoe UI,Arial" font-size="19" fill="#33475d">Qpsi absolute value</text>
+<defs><clipPath id="plotclip"><rect x="180.0000" y="103.0000" width="940.0000" height="415.0000"/></clipPath></defs>
+<polyline fill="none" clip-path="url(#plotclip)" stroke="#147bd1" stroke-width="3.1000" stroke-linecap="round" stroke-linejoin="round" points="184.7295,452.2644 191.2490,452.2644 197.7643,451.9039 204.2759,451.9039 210.7843,447.6376 217.2899,447.6376 223.7931,451.9039 230.2940,451.9039 236.7926,452.1378 243.2890,452.1378 249.7835,452.0898 256.2766,452.0898 262.7693,451.9950 269.2626,451.9950 275.7570,452.1296 282.2529,452.1296 288.7501,452.2637 295.2486,452.2637 301.7483,452.2910 308.2490,452.2910 314.7509,452.1291 321.2539,452.1291 327.7579,447.9303 334.2628,447.9303 340.7684,442.4719 347.2744,442.4719 353.7805,447.9303 360.2864,447.9303 366.7916,451.9347 373.2956,451.9347 379.7979,452.0575 386.2980,452.0575 392.7951,451.7080 399.2888,451.7080 405.7785,452.2686 412.2634,452.2686 418.7429,452.2963 425.2161,452.2963 431.6822,452.2650 438.1407,452.2650 444.5916,451.7774 451.0346,451.7774 457.4701,451.3876 463.8984,451.3876 470.3204,451.2209 476.7372,451.2209 483.1507,446.7496 489.5640,446.7496 495.9800,447.3673 502.4008,447.3673 508.8279,441.7400 515.2629,441.7400 521.7070,438.0865 528.1605,438.0865 534.6233,444.5569 541.0944,444.5569 547.5730,449.5342 554.0586,449.5342 560.5510,452.1013 567.0493,452.1013 573.5526,447.8942 580.0594,447.8942 586.5681,442.4249 593.0772,442.4249 599.5851,447.8942 606.0904,447.8942 612.5922,451.9683 619.0903,451.9683 625.5847,447.7213 632.0751,447.7213 638.5610,442.2002 645.0408,442.2002 651.5134,435.0228 657.9767,435.0228 664.4285,425.6921 670.8670,425.6921 677.2910,435.0228 683.6992,435.0228 690.0907,425.6921 696.4655,425.6921 702.8243,413.5623 709.1695,413.5623 715.5054,425.6921 721.8376,425.6921 728.1709,435.0228 734.5085,435.0228 740.8532,442.2002 747.2081,442.2002 753.5762,435.0228 759.9590,435.0228 766.3570,425.6921 772.7701,425.6921 779.1974,413.5623 785.6383,413.5623 792.0920,425.6921 798.5579,425.6921 805.0353,413.5623 811.5233,413.5623 818.0209,397.7934 824.5271,397.7934 831.0409,377.2940 837.5613,377.2940 844.0871,350.6446 850.6175,350.6446 857.1514,316.0005 863.6880,316.0005 870.2265,276.1942 876.7660,276.1942 883.3063,219.2149 889.8468,219.2149 896.3873,145.1419 902.9276,145.1419 909.4677,219.2149 916.0075,219.2149 922.5470,276.1942 929.0861,276.1942 935.6248,320.0244 942.1631,320.0244 948.7010,353.7399 955.2384,353.7399 961.7755,379.6749 968.3121,379.6749 974.8483,399.6249 981.3841,399.6249 987.9195,414.9711 994.4545,414.9711 1000.9892,426.7759 1007.5235,426.7759 1014.0574,435.8564 1020.5911,435.8564 1027.1244,442.8415 1033.6575,442.8415 1040.1902,435.8564 1046.7227,435.8564 1053.2550,426.7759 1059.7871,426.7759 1066.3189,414.9711 1072.8505,414.9711 1079.3819,399.6249 1085.9131,399.6249 1092.4442,379.6749 1098.9750,379.6749 1105.5058,353.7399 1112.0363,353.7399 1118.5667,320.0244 "/>
+<line x1="1012.0000" y1="76" x2="1044.0000" y2="76" stroke-width="3.1000" stroke="#147bd1"/>
+<text x="1051.0000" y="82" font-family="Segoe UI,Arial" font-size="16" fill="#33475d">Qpsi</text>
+</svg>

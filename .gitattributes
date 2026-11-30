@@ -1,1 +1,7 @@
 policies/** -text
+reports/published/**/*.csv text eol=lf
+reports/published/**/*.html text eol=lf
+reports/published/**/*.json text eol=lf
+reports/published/**/*.md text eol=lf
+reports/published/**/*.svg text eol=lf
+reports/published/**/SHA256SUMS text eol=lf

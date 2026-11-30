@@ -1,0 +1,14 @@
+{
+  "ddpg": {
+    "samples": 239000,
+    "max_reward_abs_difference_float32": 5.340576171875e-05
+  },
+  "td3": {
+    "samples": 239000,
+    "max_reward_abs_difference_float32": 5.14984130859375e-05
+  },
+  "tqc": {
+    "samples": 239000,
+    "max_reward_abs_difference_float32": 5.054473876953125e-05
+  }
+}

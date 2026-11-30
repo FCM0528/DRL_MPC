@@ -1,0 +1,36 @@
+{
+  "reference": "[local artifact]",
+  "reference_sha256": "931f877ffbe692c5ef9b8dbfde1839c9456e61af1680c3f499b77ca786454a99",
+  "seed": 42,
+  "algorithms": [
+    "ddpg",
+    "td3",
+    "tqc"
+  ],
+  "episodes_per_case": 500,
+  "milestones": [
+    600,
+    1200,
+    1800,
+    2400,
+    3000
+  ],
+  "selected_policy": "final_training_diagnostic unless a separate frozen development set is available",
+  "phases": "train standard first; late decay requires observed regression and independent validation",
+  "primary": [
+    "peak_y_m",
+    "mae_y_m",
+    "peak1",
+    "mae1",
+    "peak2",
+    "mae2"
+  ],
+  "secondary": [
+    "rmse_y_m",
+    "rmse1",
+    "rmse2"
+  ],
+  "ranking_margin_pct": 2,
+  "bridge_sha256": "75131697b4f0ca3290af3753adacbe50a557564b066961e3ab76fcd89c044f0c",
+  "controller_sha256": "e1a045c531d932f33247c04595753c8f9c6f256806b4934ee4dea69e40fd5731"
+}
