@@ -116,6 +116,19 @@ def render(root, output, prior_report, legacy_bridge, historical_3000):
     output.mkdir(parents=True,exist_ok=False)
     finished=root/'finished.json'
     phase='formal_3000' if finished.is_file() else 'preflight'
+    trained={}
+    for name in ('B','B_fixed16','C'):
+        trial=root/f'{name}_600'
+        replay=trial/'replay'/'policy_replay_metrics.csv'
+        sealed=replay.with_name('replay_lock.json')
+        if sealed.is_file():
+            evidence=read_json(sealed)
+            if (evidence['policy_replay_metrics_sha256']!=sha(replay) or
+                    evidence['study_lock_sha256']!=sha(trial/'study_lock.json')):
+                raise ValueError(f'{name} pilot evidence changed')
+            trained[name]=table(replay)
+    if trained and not finished.is_file():
+        phase='matched_pilot'
     for name in (*AUDITS,'protocol.json','mechanism_protocol.json','selected_environment.json','formal_selection.json'):
         if (root/name).is_file():
             shutil.copyfile(root/name,output/name)
@@ -137,8 +150,15 @@ def render(root, output, prior_report, legacy_bridge, historical_3000):
         if (root/filename).is_file():
             shutil.copyfile(root/filename,output/filename)
         else:
-            write_table(output/filename,[dict(candidate=s,status='historical_reference' if s=='A' else
-                        ('running' if s in ('B','B_fixed16') else 'not_executed')) for s in settings])
+            status_rows=[]
+            for name in settings:
+                if name in trained:
+                    status_rows.extend(dict(candidate=name,status='completed',**score(trained[name],a_rows,algo))
+                                       for algo in ('ddpg','td3','tqc'))
+                else:
+                    status_rows.append(dict(candidate=name,status='historical_reference' if name=='A' else
+                                            ('running' if name in ('B','B_fixed16') else 'not_executed')))
+            write_table(output/filename,status_rows)
     if (root/'low_grip_intervention.csv').is_file():
         native=output/'intervention_samples'
         native.mkdir()
@@ -149,6 +169,28 @@ def render(root, output, prior_report, legacy_bridge, historical_3000):
             export_columns(trace,native/f'{row["algorithm"]}_{row["arm"]}.csv',CONTROL_FIELDS)
     used=a_rows
     final_status=None
+    if trained:
+        comparisons=[]
+        archive_dir=output/'pilot_control_samples'
+        archive_dir.mkdir()
+        for name,pilot in trained.items():
+            metric_output=output/f'{name}_600_case_metrics.csv'
+            write_table(metric_output,[{k:r[k] for k in ('scenario_id','speed_kmh','road_mu','controller',
+                        'model_sha256','legal','qp_failures',*PRIMARY,*SECONDARY)} for r in pilot])
+            for row in pilot:
+                trace=Path(row['trace'])
+                if sha(trace)!=row['trace_sha256']:
+                    raise ValueError(f'{name} training replay trace changed')
+                target=archive_dir/f'{name}_{row["scenario_id"]}_{row["controller"]}.csv'
+                export_columns(trace,target,CONTROL_FIELDS)
+            comparisons.extend(dict(arm=name,**score(pilot,a_rows,a)) for a in ('ddpg','td3','tqc'))
+        write_table(output/'pilot_comparison.csv',comparisons)
+        if {'B','B_fixed16'}<=trained.keys():
+            write_table(output/'fixed16_vs_range_scale.csv',
+                        [score(trained['B_fixed16'],trained['B'],algo) for algo in ('ddpg','td3','tqc')])
+        if {'B_fixed16','C'}<=trained.keys():
+            write_table(output/'neutral_vs_weak_initialization.csv',
+                        [score(trained['C'],trained['B_fixed16'],algo) for algo in ('ddpg','td3','tqc')])
     if finished.is_file():
         end=read_json(finished)
         study=Path(end['formal_study'])
@@ -165,19 +207,22 @@ def render(root, output, prior_report, legacy_bridge, historical_3000):
             final_status.append(dict(row,passed=row['safe'] and row['peak_y_m']>=5 and row['mae_y_m']>=5
                                      and row['worst_primary_gain_pct']>=-2))
         write_table(output/'formal_acceptance.csv',final_status)
-    ranked=describe_ranks(used,output/'algorithm_ranking_by_case.csv','A_600_reference' if phase=='preflight' else phase)
+    ranked=describe_ranks(used,output/'algorithm_ranking_by_case.csv',phase if finished.is_file() else 'A_600_reference')
+    pilot_rank={}
+    for name,rows in trained.items():
+        pilot_rank[name]=describe_ranks(rows,output/f'{name}_ranking_by_case.csv',name+'_600')
     write_json(output/'summary.json',dict(stage=phase,baseline_sha256=protocol['baseline_map_sha256'],
                source_scan_sha256=protocol['scan_sha256'],ordering=ranked,formal_acceptance=final_status,
                independent_validation=False,endpoint_probes=len(probes),
-               certified_zero_actions=sum(p['passed']=='True' for p in parity)))
+               certified_zero_actions=sum(p['passed']=='True' for p in parity),pilot_orderings=pilot_rank))
     commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
     write_json(output/'archive_source.json',dict(source_git_commit=commit,protocol_sha256=sha(root/'protocol.json'),
                previous_study_sha256=sha(source),phase=phase))
     links=' · '.join(f'<a href="{p.name}">{html.escape(p.name)}</a>' for p in sorted(output.iterdir())
                      if p.suffix in ('.csv','.json'))
-    status=('已完成固定基线核验、18 条历史回放奖励复算及真实探针。正在进行扩大范围训练。'
-            '排序表标明 A 组历史 600 回合来源。尚无本轮训练排序。' if phase=='preflight'
-            else '完成预先冻结的 3000 回合预算。主报告使用各共用环境的 final 策略。')
+    status={'preflight':'已完成固定基线核验、18 条历史回放奖励复算及真实探针。正在进行扩大范围训练。',
+            'matched_pilot':'已完成部分或全部 600 回合同预算实验。各组逐工况指标和排序见带组名的 CSV。',
+            'formal_3000':'完成预先冻结的 3000 回合预算。主报告使用各共用环境的 final 策略。'}[phase]
     policy='<p><a href="policy/index.html">五控制器对照、波段放大、收敛曲线和 C++ 报告</a></p>' if finished.is_file() else ''
     content=f'''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>六工况残差策略研究</title>
     <style>body{{font:16px system-ui;max-width:1050px;margin:2rem auto;line-height:1.6}}</style>

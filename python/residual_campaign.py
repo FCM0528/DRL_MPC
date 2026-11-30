@@ -1,5 +1,6 @@
 """Run the fixed-budget residual, optimizer and quantile CarSim comparisons."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import pickle
 
@@ -171,19 +172,23 @@ def run(root, fixed_bridge, fixed_controller, legacy_bridge, historical_3000):
     write_json(root/'selected_environment.json',dict(arm=selected,candidates=stages,study_lock_sha256=sha(template)))
     options={a:[(0,[],score(baseline,baseline,a))] for a in ALGORITHMS}
     tqc_rows=[]
-    for drop in (1,2,3):
-        if drop==2:
-            trial,observed=template,[r for r in baseline if r['controller']=='tqc']
-        else:
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        decay=pool.submit(train_arm,template,root,protocol,bridge,'late_decay_600',
+                          overrides={a:[DECAY] for a in ALGORITHMS})
+        drops={}
+        for drop in (1,3):
             change=f'tqc.drop={drop}'
-            trial=train_arm(template,root,protocol,bridge,f'tqc_drop{drop}_600',
-                            algorithms=('tqc',),overrides={'tqc':[change]})
-            observed=verified_rows(trial,bridge,('tqc',))
-            options['tqc'].append((drop+1,[change],score(observed,baseline,'tqc')))
-        tqc_rows.extend(tqc_diagnostics(trial,observed,drop))
+            drops[drop]=pool.submit(train_arm,template,root,protocol,bridge,f'tqc_drop{drop}_600',
+                                    algorithms=('tqc',),overrides={'tqc':[change]})
+        tqc_rows.extend(tqc_diagnostics(template,[r for r in baseline if r['controller']=='tqc'],2))
         write_table(root/'tqc_quantile_ablation.csv',tqc_rows)
-    decay_lock=train_arm(template,root,protocol,bridge,'late_decay_600',
-                         overrides={a:[DECAY] for a in ALGORITHMS})
+        for drop,future in drops.items():
+            trial=future.result()
+            observed=verified_rows(trial,bridge,('tqc',))
+            options['tqc'].append((drop+1,[f'tqc.drop={drop}'],score(observed,baseline,'tqc')))
+            tqc_rows.extend(tqc_diagnostics(trial,observed,drop))
+            write_table(root/'tqc_quantile_ablation.csv',tqc_rows)
+        decay_lock=decay.result()
     decay_rows=verified_rows(decay_lock,bridge)
     for algo in ALGORITHMS:
         options[algo].append((1,[DECAY],score(decay_rows,baseline,algo)))
@@ -196,15 +201,18 @@ def run(root, fixed_bridge, fixed_controller, legacy_bridge, historical_3000):
         write_json(settings_path,selection,exclusive=True)
     elif read_json(settings_path)!=selection:
         raise ValueError('Formal candidate selection no longer matches its frozen record')
-    formal=train_arm(template,root,settings_path,bridge,'formal_3000',overrides=setting,formal=True)
+    other=['training.optimizer_rate_schedule=constant'] if setting['td3'] else [DECAY]
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        primary=pool.submit(train_arm,template,root,settings_path,bridge,'formal_3000',
+                            overrides=setting,formal=True)
+        alternate=pool.submit(train_arm,template,root,settings_path,bridge,'td3_counterpart_3000',
+                              algorithms=('td3',),overrides={'td3':other},formal=True)
+        formal,competitor=primary.result(),alternate.result()
     comparison=[]; past=table(historical_3000/'policy_replay_metrics.csv')
     if sha(historical_3000/'policy_replay_metrics.csv')!=read_json(historical_3000/'replay_lock.json')['policy_replay_metrics_sha256']:
         raise ValueError('Historical 3000-episode replay evidence changed')
     final=verified_rows(formal,bridge)
     compare_budget(final,past,root/'formal_vs_historical_3000.csv',episodes=3000)
-    other=['training.optimizer_rate_schedule=constant'] if setting['td3'] else [DECAY]
-    competitor=train_arm(template,root,settings_path,bridge,'td3_counterpart_3000',algorithms=('td3',),
-                         overrides={'td3':other},formal=True)
     for name,study in (('selected',formal),('counterpart',competitor)):
         folder=root/f'{name}_td3_milestones'
         if not (folder/'replay_lock.json').is_file():

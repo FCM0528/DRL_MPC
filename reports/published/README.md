@@ -18,3 +18,5 @@
 联合时域策略同预算结果见[已核验报告](all6_joint_horizon_optimization_20261130_155326_verified_pilot_rebuild/index.html)。
 
 残差策略研究[核验报告](all6_residual_adaptation_20261130_170444_preflight/index.html)。
+
+残差策略研究[核验报告](all6_residual_adaptation_20261130_170444_matched_pilot/index.html)。
