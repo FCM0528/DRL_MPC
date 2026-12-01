@@ -161,7 +161,8 @@ def render(root, output):
     shutil.copyfile(root/'interventions'/'protocol.json',output/'intervention_protocol.json')
     for name in ('protected_case_parity.csv','hard_case_improvement.csv','residual_action_metrics.csv',
                  'residual_value_diagnostics.csv','policy_replay_metrics.csv'):
-        shutil.copyfile(evaluated/name,output/name if name!='policy_replay_metrics.csv' else 'checkpoint_metrics.csv')
+        target='checkpoint_metrics.csv' if name=='policy_replay_metrics.csv' else name
+        shutil.copyfile(evaluated/name,output/target)
     events=table(root/'parameter_event_audit.csv')+table(evaluated/'final_parameter_events.csv')
     write_table(output/'parameter_event_audit.csv',events)
     if (root/'evaluation_seed43'/'replay_lock.json').is_file():
