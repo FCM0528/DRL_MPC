@@ -121,6 +121,33 @@ def plot_training(output, runs):
     save(fig,output/'training.png','Matched online CarSim budget on the three difficult cases')
 
 
+def export_development(root, output, status):
+    native=root/'independent'
+    destination=output/'independent'
+    destination.mkdir()
+    for name,digest in status['evidence_sha256'].items():
+        if sha(native/name)!=digest:
+            raise ValueError('Independent validation evidence changed')
+        shutil.copyfile(native/name,destination/name)
+    rows=table(native/'policy_metrics.csv')
+    cases={k:v for k,v in read_json(native/'calibration.json')['cases'].items() if v['fixed_legal']}
+    fig,axes=plt.subplots(1,len(cases),figsize=(3.7*len(cases),3.2),squeeze=False)
+    for ax,(ident,group) in zip(axes.flat,cases.items(),strict=True):
+        traces={}
+        for row in (r for r in rows if r['scenario_id']==ident):
+            trace,components=Path(row['trace']),Path(row['components'])
+            if sha(trace)!=row['trace_sha256'] or sha(components)!=row['components_sha256']:
+                raise ValueError('Independent native playback changed')
+            arm=row['controller']
+            traces[arm]=control_trace(trace)
+            export_columns(trace,destination/f'{ident}_{arm}.csv',NATIVE_FIELDS)
+            write_table(destination/f'{ident}_{arm}_actions.csv',
+                        [{k:v for k,v in r.items() if not k.startswith('obs_')} for r in table(components)])
+        draw(ax,('A','C'),traces,'ey_m',ylabel='Lateral error (m)')
+        ax.set_title(f'{group["speed_kmh"]:g} km/h · mu {group["road_mu"]:g} · gate {group["gate"]:g}')
+    save(fig,output/'figures'/'development_transitions.png','Independent Browser-native development points')
+
+
 def render(root, output):
     root,output=root.resolve(strict=True),output.resolve()
     plan,_,baseline,base_model,reference,cases=restore(root)
@@ -243,17 +270,52 @@ def render(root, output):
             compare=reference[sig,'tqc']
             both[arm]=both.get(arm,0)+int(all(row[k] and float(row[k])<float(compare[k]) for k in ('peak1','peak2','mae1','mae2')))
     write_table(output/'residual_vs_finetune.csv',c_v_b)
+    worst={}
+    for control in ('A','B','C','ddpg','td3'):
+        measured=[r for r in comparisons if r['controller']==control and r['peak_y_m'] not in ('',None)]
+        row=max(measured,key=lambda r:float(r['peak_y_m']))
+        worst[LABELS[control]]={k:row[k] for k in ('scenario_id','speed_kmh','road_mu',*LATERAL)}
     independent=read_json(root/'independent_validation.json') if (root/'independent_validation.json').exists() else {}
+    if independent.get('cases'):
+        export_development(root,output,independent)
     write_json(output/'summary.json',dict(judgment=result,training=training,ranking=ordering,both_waves_improved=both,
+               worst_cases_by_full_peak=worst,
                independent_validation=bool(independent.get('completed',False)),
-               scope='training-case diagnostic',formal_adoption=False))
+               scope='Six-case training diagnostic with separate independent development replays'
+                     if independent.get('cases') else 'Six-case training diagnostic',formal_adoption=False))
     write_json(output/'archive_source.json',dict(source_git_commit=subprocess.check_output(
                ['git','rev-parse','HEAD'],text=True).strip(),frozen_base_sha256=sha(base_model),
                protocol_sha256=sha(root/'protocol.json'),evaluation_sha256=sha(evaluated/'replay_lock.json')))
     links=' · '.join(f'<a href="{p.name}">{html.escape(p.name)}</a>' for p in sorted(output.iterdir())
                      if p.suffix in ('.csv','.json'))
+    hard=table(evaluated/'hard_case_improvement.csv')
+    focus_rows=[]
+    for _,case in cases.items():
+        wave=case['focus_wave']
+        if not wave:
+            continue
+        for metric in (f'peak{wave}',f'mae{wave}'):
+            fine,residual=(next(r for r in hard if r['arm']==arm and r['scenario_id']==case['scenario_id']
+                               and r['metric']==metric) for arm in ('B','C'))
+            focus_rows.append(f'<tr><td>{case["speed_kmh"]:g} / {case["road_mu"]:g}</td><td>{metric}</td>'
+                              f'<td>{float(residual["reference_m"]):.4f}</td><td>{float(fine["measured_m"]):.4f}</td>'
+                              f'<td>{float(residual["measured_m"]):.4f}</td><td>{float(residual["gain_pct"]):+.2f}%</td></tr>')
+    focus_table=('<table><thead><tr><th>km/h / μ</th><th>指标</th><th>冻结 TQC (m)</th><th>微调 TQC (m)</th>'
+                 '<th>残差 TQC (m)</th><th>残差相对冻结策略改善率</th></tr></thead><tbody>'
+                 +''.join(focus_rows)+'</tbody></table>')
     images='<img src="figures/tqc_ablation.png" alt="TQC ablation"><img src="figures/training.png" alt="Training and losses">'
-    content='<!doctype html><meta charset="utf-8"><title>CarSim 工况感知残差 TQC</title>' +               '<style>body{font:16px system-ui;max-width:1100px;margin:2rem auto}img{max-width:100%}</style>' +               '<h1>六工况物理门控残差 TQC</h1><p>600 回合 final，六工况训练内诊断。三保护工况未进入残差训练。</p>' +               f'<p>残差验收 {"通过" if result["residual_accepted"] else "未通过"}。</p><p>{links}</p>' +               f'<p><a href="strong_appendix.html">Strong MPC 附录</a></p>{images}{"".join(cards)}'
+    if independent.get('cases'):
+        images += ('<h2>独立过渡工况</h2><p><a href="independent/transitions.csv">工况差异</a> · '
+                   '<a href="independent/policy_metrics.csv">安全与跟踪指标</a></p>'
+                   '<img src="figures/development_transitions.png" alt="Independent CarSim replays">')
+    content=('<!doctype html><meta charset="utf-8"><title>CarSim 工况感知残差 TQC</title>'
+             '<style>body{font:16px system-ui;max-width:1100px;margin:2rem auto}img{max-width:100%}'
+             'table{border-collapse:collapse}th,td{border-bottom:1px solid #ccd2d5;padding:.45rem;text-align:right}</style>'
+             '<h1>六工况物理门控残差 TQC</h1><p>600 回合 final，六工况训练内诊断。三保护工况未进入残差训练。</p>'
+             f'<p>残差验收 {"通过" if result["residual_accepted"] else "未通过"}。'
+             f'预定三算法顺序在六项主要指标中成立 {ordering["primary_passed"]}/36，'
+             f'在九项完整指标中成立 {ordering["all_passed"]}/54。残差 TQC 有 {ordering["residual_first"]}/54 项排名第一。</p>'
+             f'{focus_table}<p>{links}</p><p><a href="strong_appendix.html">Strong MPC 附录</a></p>{images}{"".join(cards)}')
     (output/'index.html').write_text(content,encoding='utf-8')
 
 
