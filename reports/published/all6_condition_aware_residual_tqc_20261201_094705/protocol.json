@@ -1,0 +1,112 @@
+{
+  "version": "condition_aware_residual_tqc_v1",
+  "source_study": "[local artifact]",
+  "source_study_sha256": "3f3a16f8da3488350da4a1be600385acc89dc4c84c4dd90a23ad36fb93800b1e",
+  "base_model": "[local artifact]",
+  "base_model_sha256": "e224d9ac7d32eb67af702dd226f9199f18de00fa7412805f67327a3ddb70d4b6",
+  "source_replay_sha256": "6369a92742ea22f5a178d433ba2b30e76713ddfed94afd8b99fc88dbbf2750f8",
+  "baseline_map_sha256": "a420a41503e0eecff6925e0e704d724dd0d4f862d5a7f13b8d7cf29ff5a2571e",
+  "bridge": "[local artifact]",
+  "bridge_sha256": "75131697b4f0ca3290af3753adacbe50a557564b066961e3ab76fcd89c044f0c",
+  "seed": 42,
+  "hard_cases": [
+    "37580cac3f141fec7281d15b32610f24ee39dff6f195bb6cb873d2bcbfc257f0",
+    "9f33c9f2d89737f3ae7913d8603761cc8be92450632d313b60c963b9f685cd1a",
+    "3666b760495501987d4d2aed740c6bf967efc572ad035d4d2872509ac4ddd39e"
+  ],
+  "episodes_per_case": 200,
+  "milestones": [
+    100,
+    200,
+    300,
+    400,
+    500,
+    600
+  ],
+  "reward": "joint_tracking_wave_balance_v2",
+  "regularization_weight": 0,
+  "offline_regularization_candidate": 0.01,
+  "reward_note": "Matched B/C uses unmodified v2. Audit the candidate regularizer on real emitted deltas.",
+  "residual_per_axis_limit": 0.25,
+  "gate": "clip(max((speed_kmh-70)/10,(0.8-road_mu)/0.2),0,1)",
+  "entropy": {
+    "coordinates": "normalized residual command before .25 amplitude scaling",
+    "target": -4,
+    "automatic": true
+  },
+  "optimization": {
+    "actor_lr": 5e-05,
+    "critic_lr": 0.0003,
+    "batch_size": 256,
+    "tau": 0.005,
+    "critics": 3,
+    "quantiles": 25,
+    "drop": 2,
+    "residual_actor_layers": [
+      128,
+      128
+    ],
+    "critic_initialization_C": "new",
+    "replay_pool": "empty for B and C",
+    "optimizer": "new for B and C",
+    "B_initial_weights": "formal actor, critic and target critic",
+    "training_budget": "paired completed case quotas and identical added CarSim decisions and gradient updates"
+  },
+  "acceptance": {
+    "focus_peak_and_mae_min_gain": 0.1,
+    "other_lateral_max_loss": 0.02,
+    "require_legal_all": true,
+    "protected": "identical normalized decisions and states",
+    "final_selection": "600-episode final, same model on all six cases"
+  },
+  "follow_up": {
+    "only_after_all_600_episode_acceptance": true,
+    "seed": 43,
+    "episodes_per_case": 200,
+    "additional_training_for_seed42": 0
+  },
+  "case_facts": {
+    "c3795eb276ef9ab53a0f10c0d4ff95f82a566bd0733c3f2a3056044b922c8792": {
+      "scenario_id": "cs_c3795eb276ef9ab53a0f",
+      "speed_kmh": 60.0,
+      "road_mu": 0.8,
+      "gate": 0.0,
+      "focus_wave": null
+    },
+    "34db60360e2714ac115dc734d7e701a8a2b986f9b42fd7f58edbb995d3b083dd": {
+      "scenario_id": "cs_34db60360e2714ac115d",
+      "speed_kmh": 65.0,
+      "road_mu": 0.8,
+      "gate": 0.0,
+      "focus_wave": null
+    },
+    "4b2833a3a0ee9d26069398a2de361ed49c293399e1ff9a67543336fc70687aa7": {
+      "scenario_id": "cs_4b2833a3a0ee9d260693",
+      "speed_kmh": 70.0,
+      "road_mu": 0.8,
+      "gate": 0.0,
+      "focus_wave": null
+    },
+    "37580cac3f141fec7281d15b32610f24ee39dff6f195bb6cb873d2bcbfc257f0": {
+      "scenario_id": "cs_37580cac3f141fec7281",
+      "speed_kmh": 70.0,
+      "road_mu": 0.6,
+      "gate": 1.0,
+      "focus_wave": 1
+    },
+    "9f33c9f2d89737f3ae7913d8603761cc8be92450632d313b60c963b9f685cd1a": {
+      "scenario_id": "cs_9f33c9f2d89737f3ae79",
+      "speed_kmh": 75.0,
+      "road_mu": 0.8,
+      "gate": 0.5,
+      "focus_wave": 2
+    },
+    "3666b760495501987d4d2aed740c6bf967efc572ad035d4d2872509ac4ddd39e": {
+      "scenario_id": "cs_3666b760495501987d4d",
+      "speed_kmh": 80.0,
+      "road_mu": 0.8,
+      "gate": 1.0,
+      "focus_wave": 1
+    }
+  }
+}

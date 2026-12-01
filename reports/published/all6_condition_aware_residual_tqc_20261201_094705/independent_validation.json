@@ -1,0 +1,68 @@
+{
+  "completed": true,
+  "cases": [
+    {
+      "scenario_id": "case_625_mu08",
+      "speed_kmh": 62.5,
+      "road_mu": 0.8,
+      "gate": 0.0,
+      "zero_gate_parity": true,
+      "both_legal": true,
+      "peak1_gain_pct": 0.0,
+      "peak2_gain_pct": 0.0,
+      "mae1_gain_pct": 0.0,
+      "mae2_gain_pct": 0.0,
+      "peak_y_m_gain_pct": 0.0,
+      "mae_y_m_gain_pct": 0.0,
+      "rmse1_gain_pct": 0.0,
+      "rmse2_gain_pct": 0.0,
+      "rmse_y_m_gain_pct": 0.0
+    },
+    {
+      "scenario_id": "case_775_mu08",
+      "speed_kmh": 77.5,
+      "road_mu": 0.8,
+      "gate": 0.75,
+      "zero_gate_parity": null,
+      "both_legal": true,
+      "peak1_gain_pct": -0.004358474056664896,
+      "peak2_gain_pct": -0.2802536349118645,
+      "mae1_gain_pct": -0.8283682229695888,
+      "mae2_gain_pct": -0.0808049485062412,
+      "peak_y_m_gain_pct": -0.2802536349118645,
+      "mae_y_m_gain_pct": -1.516902949300225,
+      "rmse1_gain_pct": -0.18887361713295636,
+      "rmse2_gain_pct": -0.18586588231463974,
+      "rmse_y_m_gain_pct": -0.4168902025974308
+    },
+    {
+      "scenario_id": "case_70_mu07",
+      "speed_kmh": 70.0,
+      "road_mu": 0.7,
+      "gate": 0.5000000000000004,
+      "zero_gate_parity": null,
+      "both_legal": true,
+      "peak1_gain_pct": 1.2056774292789174,
+      "peak2_gain_pct": -0.12613405454862114,
+      "mae1_gain_pct": 1.0765198081329475,
+      "mae2_gain_pct": 0.1750997142058841,
+      "peak_y_m_gain_pct": -0.12613405454862114,
+      "mae_y_m_gain_pct": 0.4921635746445774,
+      "rmse1_gain_pct": 1.0309315716048317,
+      "rmse2_gain_pct": 0.037143226722802236,
+      "rmse_y_m_gain_pct": 0.5003389467301167
+    }
+  ],
+  "missing_cases": [],
+  "safety_blocked_cases": [],
+  "all_policies_legal": true,
+  "scope": "Three calibrated Browser-native development points excluded from training and model selection.",
+  "frozen_model_sha256": "e224d9ac7d32eb67af702dd226f9199f18de00fa7412805f67327a3ddb70d4b6",
+  "residual_model_sha256": "6d86a1a19d6021baa2903b8713d41e6218f74b45eedd8d47785d288ae78afe6f",
+  "evidence_sha256": {
+    "calibration.json": "dad6d1eabb5271c5cda9ec00c39e2665b6a96ea708534155c8c27ad1c1ffb604",
+    "fixed_metrics.csv": "8e72f1eca5afe82c442f9d6e08e295c2ebc9232ce323fb6f0f990df331cf6cb3",
+    "policy_metrics.csv": "a9ad4917dd2eac5d2605c18e9c9c896482aa7067456c8f488c7d992ca74bd882",
+    "transitions.csv": "1674ea44483ae3aeaf43c19900995fad56a0c575c9757731f358654526aef67c"
+  }
+}

@@ -1,0 +1,141 @@
+{
+  "base_model_sha256": "e224d9ac7d32eb67af702dd226f9199f18de00fa7412805f67327a3ddb70d4b6",
+  "budget_per_case": 6,
+  "intervention_source": "current station and immutable geometry only",
+  "weights": "Qy floor at Strong, Rdelta halfway toward a Neutral cap, Qpsi and Np halfway toward Strong",
+  "paired_reference": "formal TQC final, training_diagnostic",
+  "cases": {
+    "37580cac3f141fec7281d15b32610f24ee39dff6f195bb6cb873d2bcbfc257f0": [
+      {
+        "name": "qy_04",
+        "mode": "qy",
+        "lead_s": 0.4,
+        "start_m": 12.886305932629458,
+        "stop_m": 60.5
+      },
+      {
+        "name": "qy_08",
+        "mode": "qy",
+        "lead_s": 0.8,
+        "start_m": 5.108528154851681,
+        "stop_m": 60.5
+      },
+      {
+        "name": "rdelta_08",
+        "mode": "rdelta",
+        "lead_s": 0.8,
+        "start_m": 5.108528154851681,
+        "stop_m": 60.5
+      },
+      {
+        "name": "np_08",
+        "mode": "np",
+        "lead_s": 0.8,
+        "start_m": 5.108528154851681,
+        "stop_m": 60.5
+      },
+      {
+        "name": "qpsi_rdelta_08",
+        "mode": "qpsi_rdelta",
+        "lead_s": 0.8,
+        "start_m": 5.108528154851681,
+        "stop_m": 60.5
+      },
+      {
+        "name": "qy_rdelta_08",
+        "mode": "qy_rdelta",
+        "lead_s": 0.8,
+        "start_m": 5.108528154851681,
+        "stop_m": 60.5
+      }
+    ],
+    "9f33c9f2d89737f3ae7913d8603761cc8be92450632d313b60c963b9f685cd1a": [
+      {
+        "name": "rdelta_04",
+        "mode": "rdelta",
+        "lead_s": 0.4,
+        "start_m": 52.166666666666664,
+        "stop_m": 84.11738501125762
+      },
+      {
+        "name": "rdelta_08",
+        "mode": "rdelta",
+        "lead_s": 0.8,
+        "start_m": 43.83333333333333,
+        "stop_m": 84.11738501125762
+      },
+      {
+        "name": "qpsi_08",
+        "mode": "qpsi",
+        "lead_s": 0.8,
+        "start_m": 43.83333333333333,
+        "stop_m": 84.11738501125762
+      },
+      {
+        "name": "qpsi_rdelta_04",
+        "mode": "qpsi_rdelta",
+        "lead_s": 0.4,
+        "start_m": 52.166666666666664,
+        "stop_m": 84.11738501125762
+      },
+      {
+        "name": "qpsi_rdelta_08",
+        "mode": "qpsi_rdelta",
+        "lead_s": 0.8,
+        "start_m": 43.83333333333333,
+        "stop_m": 84.11738501125762
+      },
+      {
+        "name": "np_08",
+        "mode": "np",
+        "lead_s": 0.8,
+        "start_m": 43.83333333333333,
+        "stop_m": 84.11738501125762
+      }
+    ],
+    "3666b760495501987d4d2aed740c6bf967efc572ad035d4d2872509ac4ddd39e": [
+      {
+        "name": "rdelta_04",
+        "mode": "rdelta",
+        "lead_s": 0.4,
+        "start_m": 11.775194821518348,
+        "stop_m": 60.5
+      },
+      {
+        "name": "rdelta_08",
+        "mode": "rdelta",
+        "lead_s": 0.8,
+        "start_m": 2.8863059326294582,
+        "stop_m": 60.5
+      },
+      {
+        "name": "qy_04",
+        "mode": "qy",
+        "lead_s": 0.4,
+        "start_m": 11.775194821518348,
+        "stop_m": 60.5
+      },
+      {
+        "name": "qy_08",
+        "mode": "qy",
+        "lead_s": 0.8,
+        "start_m": 2.8863059326294582,
+        "stop_m": 60.5
+      },
+      {
+        "name": "qy_rdelta_08",
+        "mode": "qy_rdelta",
+        "lead_s": 0.8,
+        "start_m": 2.8863059326294582,
+        "stop_m": 60.5
+      },
+      {
+        "name": "np_08",
+        "mode": "np",
+        "lead_s": 0.8,
+        "start_m": 2.8863059326294582,
+        "stop_m": 60.5
+      }
+    ]
+  }
+}

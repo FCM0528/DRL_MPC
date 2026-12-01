@@ -26,3 +26,5 @@
 残差策略研究[核验报告](all6_residual_adaptation_20261130_170444_mechanism_pilot/index.html)。
 
 残差策略研究[核验报告](all6_residual_adaptation_20261130_170444/index.html)。
+
+工况感知残差 TQC 与同预算微调的[核验报告](all6_condition_aware_residual_tqc_20261201_094705/index.html)。

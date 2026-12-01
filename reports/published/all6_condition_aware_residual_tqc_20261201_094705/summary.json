@@ -1,0 +1,151 @@
+{
+  "judgment": {
+    "residual_accepted": false,
+    "seed43_authorized_by_preregistered_gate": false,
+    "case_acceptance": [
+      {
+        "arm": "B",
+        "scenario_id": "cs_37580cac3f141fec7281",
+        "passed": false
+      },
+      {
+        "arm": "B",
+        "scenario_id": "cs_9f33c9f2d89737f3ae79",
+        "passed": false
+      },
+      {
+        "arm": "B",
+        "scenario_id": "cs_3666b760495501987d4d",
+        "passed": false
+      },
+      {
+        "arm": "C",
+        "scenario_id": "cs_37580cac3f141fec7281",
+        "passed": false
+      },
+      {
+        "arm": "C",
+        "scenario_id": "cs_9f33c9f2d89737f3ae79",
+        "passed": false
+      },
+      {
+        "arm": "C",
+        "scenario_id": "cs_3666b760495501987d4d",
+        "passed": false
+      }
+    ],
+    "all_final_legal": true
+  },
+  "training": [
+    {
+      "arm": "B",
+      "episodes": 600,
+      "seed": 42,
+      "decisions": 44400,
+      "updates": 43850,
+      "final_model_sha256": "e25885afed9cd419cec36db882547783471f6fd67f29d32886ecb9ee9454cd3c",
+      "case_schedule_sha256": "f803b4402360002754993ba367acafe8f9c750cc278c230b300afad32bfb05f4",
+      "qp_failures": 0,
+      "safety_abnormal_episodes": 0,
+      "new_optimizer": true,
+      "new_replay_pool": true
+    },
+    {
+      "arm": "C",
+      "episodes": 600,
+      "seed": 42,
+      "decisions": 44400,
+      "updates": 43850,
+      "final_model_sha256": "6d86a1a19d6021baa2903b8713d41e6218f74b45eedd8d47785d288ae78afe6f",
+      "case_schedule_sha256": "f803b4402360002754993ba367acafe8f9c750cc278c230b300afad32bfb05f4",
+      "qp_failures": 0,
+      "safety_abnormal_episodes": 0,
+      "new_optimizer": true,
+      "new_replay_pool": true
+    }
+  ],
+  "ranking": {
+    "primary_passed": 1,
+    "all_passed": 3,
+    "residual_first": 17
+  },
+  "both_waves_improved": {
+    "B": 0,
+    "C": 0
+  },
+  "worst_cases_by_full_peak": {
+    "Frozen TQC": {
+      "scenario_id": "cs_37580cac3f141fec7281",
+      "speed_kmh": 70.0,
+      "road_mu": 0.6,
+      "peak1": "0.44041116461444796",
+      "peak2": "0.509335432568229",
+      "mae1": "0.20300026442347047",
+      "mae2": "0.2849269797398811",
+      "peak_y_m": "0.509335432568229",
+      "mae_y_m": "0.13831665415737351",
+      "rmse1": "0.2540873681227639",
+      "rmse2": "0.3280311974166451",
+      "rmse_y_m": "0.2092711647414081"
+    },
+    "Fine-tuned TQC": {
+      "scenario_id": "cs_37580cac3f141fec7281",
+      "speed_kmh": 70.0,
+      "road_mu": 0.6,
+      "peak1": "0.3597941926111199",
+      "peak2": "0.585102933413486",
+      "mae1": "0.16647646750264647",
+      "mae2": "0.32276299759396504",
+      "peak_y_m": "0.585102933413486",
+      "mae_y_m": "0.1344087440782491",
+      "rmse1": "0.20447329261228303",
+      "rmse2": "0.3748969425497404",
+      "rmse_y_m": "0.20781327910574202"
+    },
+    "Residual TQC": {
+      "scenario_id": "cs_37580cac3f141fec7281",
+      "speed_kmh": 70.0,
+      "road_mu": 0.6,
+      "peak1": "0.43379368529454876",
+      "peak2": "0.5175593348826897",
+      "mae1": "0.20002496921729632",
+      "mae2": "0.28712111445564165",
+      "peak_y_m": "0.5175593348826897",
+      "mae_y_m": "0.13789018825624316",
+      "rmse1": "0.2502795088555833",
+      "rmse2": "0.3318800090468871",
+      "rmse_y_m": "0.20942827541740994"
+    },
+    "DDPG": {
+      "scenario_id": "cs_37580cac3f141fec7281",
+      "speed_kmh": 70.0,
+      "road_mu": 0.6,
+      "peak1": "0.382848133408471",
+      "peak2": "0.5240126439245884",
+      "mae1": "0.15575598091129841",
+      "mae2": "0.2944878802602438",
+      "peak_y_m": "0.5240126439245884",
+      "mae_y_m": "0.12263065548754479",
+      "rmse1": "0.20728973755637345",
+      "rmse2": "0.3378784981517966",
+      "rmse_y_m": "0.19396349663199458"
+    },
+    "TD3": {
+      "scenario_id": "cs_37580cac3f141fec7281",
+      "speed_kmh": 70.0,
+      "road_mu": 0.6,
+      "peak1": "0.4129625458590507",
+      "peak2": "0.5301551393827177",
+      "mae1": "0.1752610264072133",
+      "mae2": "0.2959272879923759",
+      "peak_y_m": "0.5301551393827177",
+      "mae_y_m": "0.13224701683049983",
+      "rmse1": "0.23194165839906944",
+      "rmse2": "0.3408311625088241",
+      "rmse_y_m": "0.20513003785174858"
+    }
+  },
+  "independent_validation": true,
+  "scope": "Six-case training diagnostic with separate independent development replays",
+  "formal_adoption": false
+}
