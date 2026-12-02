@@ -74,6 +74,7 @@ class Episode {
     std::ofstream trace_;
     std::ofstream decision_trace_;
     std::ofstream prediction_trace_;
+    std::ofstream action_trace_;
     PhaseRewardProgress phase_progress_;
     std::vector<SimulationRecord> records_;
 
@@ -142,6 +143,13 @@ public:
         if (cfg_.rl.reward.phaseBalance()) trace_ << ",previous_x_m";
         if (cfg_.rl.reward.constrainedPhaseBalance()) trace_ << ",reward_wave_constraint_loss";
         trace_ << '\n';
+        if (cfg_.rl.incrementalNp() || cfg_.rl.incrementalWeights()) {
+            action_trace_.open(dir_ / "action_execution.csv");
+            if (!action_trace_) throw std::runtime_error("Cannot create action_execution.csv");
+            action_trace_ << std::setprecision(17) << "decision,start_time_s,start_x_m,parameter,actor,prior,request,"
+                "executed,delta,log_delta,delta_per_s,log_delta_per_s,boundary_clipped,at_boundary";
+            action_trace_ << '\n';
+        }
     }
 
     RoadPreviewObservation observation() const {
@@ -162,11 +170,21 @@ public:
     void step(const std::array<double,4>& action) {
         if (ended_) throw std::logic_error("Episode ended; start a new bridge process");
         const MpcTuningAction previous_action = current_;
-        current_ = advanceRlTuning(action, previous_action, cfg_.rl);
-        auto target_config = cfg_.rl;
-        target_config.max_np_change_per_decision = 0;
-        target_config.max_weight_ratio_per_decision = 1.0e6; // diagnostic target without slew
-        const auto target_action = advanceRlTuning(action, neutralRlAction(cfg_.rl), target_config);
+        MpcTuningAction target_action;
+        current_ = advanceRlTuning(action, previous_action, cfg_.rl, &target_action);
+        if (!cfg_.rl.incrementalNp() || !cfg_.rl.incrementalWeights()) {
+            auto target_config = cfg_.rl;
+            target_config.action_execution_mode = "absolute_log_slew_v2";
+            target_config.max_np_change_per_decision = 0;
+            target_config.max_weight_ratio_per_decision = 1.0e6; // historical target without slew
+            const auto absolute = advanceRlTuning(action, neutralRlAction(cfg_.rl), target_config);
+            if (!cfg_.rl.incrementalNp()) target_action.np = absolute.np;
+            if (!cfg_.rl.incrementalWeights()) {
+                target_action.q_y = absolute.q_y;
+                target_action.q_psi = absolute.q_psi;
+                target_action.r_delta = absolute.r_delta;
+            }
+        }
         // Keep exactly the same MPC object if the policy repeats its action.
         // Otherwise, transfer the previous MPC solution.
         const bool changed = !controller_ ||
@@ -182,6 +200,28 @@ public:
             });
             if (controller_) updated->adoptPreviousSolution(*controller_);
             controller_ = std::move(updated);
+        }
+        if (action_trace_.is_open()) {
+            const auto tune4 = [](const MpcTuningAction& v) {
+                return std::array<double,4>{double(v.np),v.q_y,v.q_psi,v.r_delta};
+            };
+            const auto prior = tune4(previous_action), request = tune4(target_action), executed = tune4(current_);
+            const std::array<const char*,4> names{"np","q_y","q_psi","r_delta"};
+            const std::array<double,4> low{double(cfg_.rl.min_np),cfg_.rl.minWeight(0),cfg_.rl.minWeight(1),cfg_.rl.minWeight(5)};
+            const std::array<double,4> high{double(cfg_.rl.max_np),cfg_.rl.maxWeight(0),cfg_.rl.maxWeight(1),cfg_.rl.maxWeight(5)};
+            const double period = cfg_.mpc.dt * cfg_.rl.decision_steps;
+            for (std::size_t k = 0; k < names.size(); ++k) {
+                const bool incremental = k == 0 ? cfg_.rl.incrementalNp() : cfg_.rl.incrementalWeights();
+                const double delta = executed[k] - prior[k];
+                const double log_delta = std::log(executed[k] / prior[k]);
+                const bool boundary_clipped = incremental && (request[k] < low[k] || request[k] > high[k]);
+                const bool at_boundary = std::abs(executed[k] - low[k]) <= 1e-10 * low[k] ||
+                                         std::abs(executed[k] - high[k]) <= 1e-10 * high[k];
+                action_trace_ << total_steps_ / cfg_.rl.decision_steps + 1 << ',' << time_ << ',' << state_.x
+                    << ',' << names[k] << ',' << action[k] << ',' << prior[k] << ',' << request[k] << ',' << executed[k]
+                    << ',' << delta << ',' << log_delta << ',' << delta / period << ',' << log_delta / period
+                    << ',' << boundary_clipped << ',' << at_boundary << '\n';
+            }
         }
 
         double step_reward_sum = 0.0;

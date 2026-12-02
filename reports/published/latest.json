@@ -1,15 +1,15 @@
 {
-  "report_id": "all6_condition_aware_residual_tqc_20261201_094705",
+  "report_id": "all6_rate_aware_incremental_v1_20261202_191617",
   "status": "verified",
-  "html": "all6_condition_aware_residual_tqc_20261201_094705/index.html",
-  "archive_source": "all6_condition_aware_residual_tqc_20261201_094705/archive_source.json",
+  "html": "all6_rate_aware_incremental_v1_20261202_191617/index.html",
+  "archive_source": "all6_rate_aware_incremental_v1_20261202_191617/source_integrity.json",
   "latest_joint_horizon": {
     "report_id": "all6_joint_horizon_optimization_20261130_155326_verified_pilot_rebuild",
     "status": "verified",
     "html": "all6_joint_horizon_optimization_20261130_155326_verified_pilot_rebuild/index.html",
     "archive_source": "all6_joint_horizon_optimization_20261130_155326_verified_pilot_rebuild/archive_source.json"
   },
-  "previous_verified": "all6_residual_adaptation_20261130_170444",
+  "previous_verified": "all6_condition_aware_residual_tqc_20261201_094705",
   "latest_residual_adaptation": {
     "report_id": "all6_residual_adaptation_20261130_170444",
     "status": "verified",
@@ -21,5 +21,11 @@
     "status": "verified",
     "html": "all6_condition_aware_residual_tqc_20261201_094705/index.html",
     "archive_source": "all6_condition_aware_residual_tqc_20261201_094705/archive_source.json"
+  },
+  "latest_rate_aware": {
+    "report_id": "all6_rate_aware_incremental_v1_20261202_191617",
+    "status": "verified",
+    "html": "all6_rate_aware_incremental_v1_20261202_191617/index.html",
+    "archive_source": "all6_rate_aware_incremental_v1_20261202_191617/source_integrity.json"
   }
 }

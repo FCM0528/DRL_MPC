@@ -1169,6 +1169,36 @@ void testIncrementalClosedLoop() {
     }
     std::cout << "PASS: incremental LTV-MPC closes the nonlinear three-DOF loop\n";
 }
+void testRateAwareTuning() {
+    RlConfig config;
+    config.action_execution_mode = "incremental_log_rate_v1";
+    config.min_np = 20;
+    config.max_np = 24;
+    config.nominal_np = 22;
+    config.max_np_change_per_decision = 2;
+    config.max_weight_ratio_per_decision = 1.30;
+    auto state = neutralRlAction(config);
+    auto request = state;
+    const auto raised = advanceRlTuning({.75, 1., -1., .5}, state, config, &request);
+    require(raised.np == 24 && request.np == 24, "Signed Np rounding must move a half-step away from zero");
+    require(std::abs(raised.q_y/state.q_y-1.08) < 1e-12 &&
+            std::abs(raised.q_psi/state.q_psi-1./1.08) < 1e-12 &&
+            std::abs(raised.r_delta/state.r_delta-std::sqrt(1.08)) < 1e-12,
+            "Wrong logarithmic weight increment");
+    const auto held = advanceRlTuning({}, raised, config, &request);
+    require(held.np == raised.np && held.q_y == raised.q_y && held.q_psi == raised.q_psi &&
+            held.r_delta == raised.r_delta, "Zero must hold the executed parameters");
+    state = raised;
+    state.q_y = config.maxWeight(0);
+    state.q_psi = config.minWeight(1);
+    const auto bounded = advanceRlTuning({1., 1., -1., 0.}, state, config, &request);
+    require(bounded.np == 24 && request.np == 26 && bounded.q_y == state.q_y &&
+            request.q_y > bounded.q_y && bounded.q_psi == state.q_psi && request.q_psi < bounded.q_psi,
+            "Boundary clipping must preserve the out-of-bounds request in the audit");
+    require(advanceRlTuning({-.25, 0., 0., 0.}, state, config).np == 23, "Negative half-steps must round away from zero");
+    config.np_step = 2;
+    require(advanceRlTuning({-.5, 0., 0., 0.}, state, config).np == 22, "Increment must stay on the configured Np grid");
+}
 } // namespace
 int main() {
     try {
@@ -1180,6 +1210,7 @@ int main() {
         testCarSimRackSteeringLimit();
         testCarSimMpcModel();
         testRlModule();
+        testRateAwareTuning();
         testMpcConstraints();
         testIncrementalClosedLoop();
         return 0;

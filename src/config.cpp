@@ -79,6 +79,7 @@ void overrideConfig(AppConfig& c, const std::string& qualified_key,
         return;
     }
     if (key == "rl.weight_action_mode") { c.rl.weight_action_mode = lower(value); return; }
+    if (key == "rl.action_execution_mode") { c.rl.action_execution_mode = lower(value); return; }
     if (key == "rl.policy_action_dims") { c.rl.policy_action_dims = readInt(value, key); return; }
     if (key == "rl.policy_action_names") { c.rl.policy_action_names = lower(value); return; }
     if (key == "rl_reward.mode") { c.rl.reward.mode = lower(value); return; }
@@ -496,6 +497,12 @@ void validateConfig(const AppConfig& c) {
         throw std::invalid_argument("rl.max_np_change_per_decision must be 0..150");
     if (rl.max_np_change_per_decision > 0 && rl.max_np_change_per_decision < rl.np_step)
         throw std::invalid_argument("A nonzero RL horizon slew limit must allow at least one np_step");
+    if (rl.action_execution_mode != "absolute_log_slew_v2") {
+        if ((!rl.incrementalNp() && !rl.incrementalWeights()) || rl.policy_action_dims != 4 ||
+            rl.weight_action_mode != "continuous_weights" || rl.observation_profile != "road_preview_joint" ||
+            !rl.align_neutral_to_mpc || rl.max_np_change_per_decision != 2 || 2 % rl.np_step != 0)
+            throw std::invalid_argument("Incremental execution requires the four-coordinate joint observation and aligned Np grid");
+    }
     if (!(rl.max_weight_ratio_per_decision > 1.0 && rl.max_weight_ratio_per_decision <= 2.0))
         throw std::invalid_argument("rl.max_weight_ratio_per_decision must be in (1, 2]");
     if (rl.decision_steps < 1 || rl.decision_steps > 100)
@@ -678,6 +685,8 @@ std::string configToIni(const AppConfig& c) {
         for (std::size_t i = 1; i < choices.size(); ++i) out << ", " << choices[i];
         out << '\n';
     };
+    if (c.rl.action_execution_mode != "absolute_log_slew_v2")
+        out << "action_execution_mode = " << c.rl.action_execution_mode << '\n';
     write_choices("q_y_values", 0);
     write_choices("q_psi_values", 1);
     write_choices("r_delta_values", 5);

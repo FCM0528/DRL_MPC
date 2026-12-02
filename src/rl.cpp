@@ -234,21 +234,28 @@ MpcTuningAction neutralRlAction(const RlConfig& config) {
 
 MpcTuningAction advanceRlTuning(const std::array<double, 4>& action,
                                const MpcTuningAction& previous,
-                               const RlConfig& config) {
+                               const RlConfig& config, MpcTuningAction* incremental_request) {
     for (double value : action)
         if (!std::isfinite(value) || value < -1.0 || value > 1.0)
             throw std::invalid_argument("STEP actions must be finite values in [-1,1]");
 
     auto next = previous;
     const double np_action = action[0];
-    const int extent = np_action >= 0.0 ? config.max_np - config.nominal_np
-                                       : config.nominal_np - config.min_np;
-    const double requested_np = config.nominal_np + np_action * extent;
-    const int steps = static_cast<int>(std::lround((requested_np - config.min_np) / config.np_step));
-    next.np = config.min_np + steps * config.np_step;
-    if (config.max_np_change_per_decision > 0) {
-        const int max_change = (config.max_np_change_per_decision / config.np_step) * config.np_step;
-        next.np = std::clamp(next.np, previous.np - max_change, previous.np + max_change);
+    int requested_np = previous.np;
+    if (config.incrementalNp()) {
+        const int steps = static_cast<int>(std::lround(np_action * config.max_np_change_per_decision / config.np_step));
+        requested_np += steps * config.np_step;
+        next.np = std::clamp(requested_np, config.min_np, config.max_np);
+    } else {
+        const int extent = np_action >= 0.0 ? config.max_np - config.nominal_np
+                                           : config.nominal_np - config.min_np;
+        const double continuous_np = config.nominal_np + np_action * extent;
+        const int steps = static_cast<int>(std::lround((continuous_np - config.min_np) / config.np_step));
+        next.np = config.min_np + steps * config.np_step;
+        if (config.max_np_change_per_decision > 0) {
+            const int max_change = (config.max_np_change_per_decision / config.np_step) * config.np_step;
+            next.np = std::clamp(next.np, previous.np - max_change, previous.np + max_change);
+        }
     }
 
     const double max_step = std::log(config.max_weight_ratio_per_decision);
@@ -271,9 +278,22 @@ MpcTuningAction advanceRlTuning(const std::array<double, 4>& action,
         if (std::abs(error) <= 0.002) return last;
         return std::exp(current + clip(0.25 * error, -max_step, max_step));
     };
-    next.q_y = weight(0, action[1], previous.q_y);
-    next.q_psi = weight(1, action[2], previous.q_psi);
-    next.r_delta = weight(5, action[3], previous.r_delta);
+    auto requested = next;
+    requested.np = requested_np;
+    if (config.incrementalWeights()) {
+        const double max_log_delta = std::log(1.08);
+        requested.q_y = previous.q_y * std::exp(action[1] * max_log_delta);
+        requested.q_psi = previous.q_psi * std::exp(action[2] * max_log_delta);
+        requested.r_delta = previous.r_delta * std::exp(action[3] * max_log_delta);
+        next.q_y = std::clamp(requested.q_y, config.minWeight(0), config.maxWeight(0));
+        next.q_psi = std::clamp(requested.q_psi, config.minWeight(1), config.maxWeight(1));
+        next.r_delta = std::clamp(requested.r_delta, config.minWeight(5), config.maxWeight(5));
+    } else {
+        next.q_y = weight(0, action[1], previous.q_y);
+        next.q_psi = weight(1, action[2], previous.q_psi);
+        next.r_delta = weight(5, action[3], previous.r_delta);
+    }
+    if (incremental_request) *incremental_request = requested;
     return next;
 }
 

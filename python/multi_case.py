@@ -355,6 +355,10 @@ def load_study(path, *, bridge=None):
     from train import controller_config_hashes
 
     path=Path(path).resolve(strict=True); lock=read_json(path)
+    if lock['version']=='rate_aware_incremental_study_v1':
+        from rate_aware_experiment import load_rate_study
+
+        return load_rate_study(lock, bridge)
     files={'dataset_manifest':'dataset_manifest_sha256','baseline_case_map':'baseline_map_sha256',
            'wave_source':'wave_source_sha256','training_config':'training_config_sha256'}
     if (lock['version']!='all6_shared_policy_v1' or any(sha(lock[k])!=lock[h] for k,h in files.items()) or
@@ -435,6 +439,7 @@ def audit_exposure(root, manifest):
     schedule=EpisodeBlockSchedule(len(cases),manifest['episodes_per_case'],manifest['seed'])
     contracts=[controller_policy_signature(item['config']) for item in cases]
     saved=read_json(root/'completion_schedule.json')
+    safety=manifest.get('safety',{'ay_g':.85,'beta_deg':5})
     if (saved['indices']!=schedule.sequence or saved['case_ids']!=[item['scenario_id'] for item in cases] or
         len(resets)!=len(outcomes) or len(outcomes)!=len(monitor)):
         raise ValueError('Training case schedule, reset and Monitor ledgers disagree')
@@ -454,7 +459,10 @@ def audit_exposure(root, manifest):
             raise ValueError(f'CarSim trace and episode status differ: {trace}')
         bounds=full4_horizon(data,contracts[index])
         ay=float(np.max(np.abs(data['body_ay_mps2']))); beta=float(np.rad2deg(np.max(np.abs(data['measured_beta_rad']))))
-        safe=bool(np.isfinite([ay,beta]).all() and ay<=.85*9.80665 and beta<=5)
+        safe=bool(np.isfinite([ay,beta]).all() and ay<=safety['ay_g']*9.80665 and beta<=safety['beta_deg'])
+        execution_file=trace.with_name('action_execution.csv')
+        if execution_file.is_file():
+            bounds['action_execution_sha256']=sha(execution_file)
         ledger.append(dict(**result,scenario_id=case['scenario_id'],peak_ay_mps2=ay,peak_beta_deg=beta,
                            safety_limit_violated=not safe,trace_sha256=sha(trace),**bounds))
         schedule.advance(result['completed'])
@@ -485,7 +493,8 @@ def verify_training_runs(lock_path, lock, runs, *, algorithms=('ddpg','td3','tqc
         run=run.resolve(strict=True)
         m=read_json(run/'manifest.json'); algo=m['algorithm']; data=m['training_data']
         if (algo in results or algo not in ('ddpg','td3','tqc') or m['study_lock_sha256']!=sha(lock_path) or
-            m['reward_scheme']!=lock.get('reward_scheme',REWARD_MODE) or m['action_mapping_version']!=ACTION_VERSION or
+            m['reward_scheme']!=lock.get('reward_scheme',REWARD_MODE) or
+            m['action_mapping_version']!=lock.get('action_mapping_version',ACTION_VERSION) or
             m['independent_validation'] or m['independent_test'] or m['selection_split']!='training_diagnostic' or
             m['completed_episodes']!=6*lock['episodes_per_case'] or
             set(data['exposure_by_scenario'])!={c['scenario_id'] for c in lock['cases'].values()} or
@@ -501,7 +510,7 @@ def verify_training_runs(lock_path, lock, runs, *, algorithms=('ddpg','td3','tqc
             any(sha(run/name)!=expected for name,expected in m['evidence_sha256'].items())):
             raise ValueError(f'Run failed all-six provenance or episode quota checks: {run}')
         if any(m.get(k)!=lock[k] for k in ('baseline_version','reward_contract_version','action_execution',
-               'study_phase','replay_sampling','observation_dim','horizon_contract_version') if k in lock):
+               'study_phase','replay_sampling','observation_dim','horizon_contract_version','safety') if k in lock):
             raise ValueError(f'Run uses a different calibrated baseline/reward-reference contract: {run}')
         if 'study_phase' in lock:
             from train import load_training_settings

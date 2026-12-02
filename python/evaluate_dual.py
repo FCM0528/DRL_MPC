@@ -56,6 +56,15 @@ def full4_horizon(data, contract, *, fixed=False):
             raise ValueError('Fixed MPC horizon changed')
         return dict(np_min=center,np_max=center)
 
+    from action_mapping import INCREMENTAL_MODES, rate_action_audit
+
+    if contract.get('rl.action_execution_mode') in INCREMENTAL_MODES:
+        before, _, target, applied, _, _ = rate_action_audit(data, contract)
+        return dict(np_min=int(actual.min()), np_max=int(actual.max()),
+                    np_target_min=int(target[:,0].min()), np_target_max=int(target[:,0].max()),
+                    np_max_change_per_decision=int(np.abs(applied[:,0]-before[:,0]).max()),
+                    np_slew_limited_fraction=float(np.mean(applied[:,0]!=target[:,0])))
+
     action=data['action_np_normalized']
     target=data['target_np']
     raw=center+action*np.where(action>=0,high-center,center-low)

@@ -299,6 +299,10 @@ def train_all6(path, algorithm, bridge, destination, *, diagnostic_case=None):
 
     path=Path(path).resolve(strict=True)
     lock,dataset,_=load_study(path,bridge=bridge)
+    if lock['version']=='rate_aware_incremental_study_v1':
+        from rate_aware_experiment import require_preflight
+
+        require_preflight(lock)
     if diagnostic_case is not None and (
             lock.get('study_phase')!='v2_fast_standard_3000' or lock['episodes_per_case']!=500 or
             diagnostic_case not in dataset['train_scenarios'] or
@@ -353,7 +357,8 @@ def train_all6(path, algorithm, bridge, destination, *, diagnostic_case=None):
     manifest=dict(algorithm=algorithm,seed=lock['seed'],case_contracts=cases,episodes_per_case=lock['episodes_per_case'],
         dataset=dict(dataset_version=dataset['dataset_version'],dataset_hash=dataset['dataset_hash'],
                      scenario_ids=case_ids,sampling_strategy=BALANCED_SAMPLING_RULE),
-        study_lock=str(path),study_lock_sha256=sha(path),reward_scheme=lock.get('reward_scheme',REWARD_MODE),action_mapping_version=ACTION_VERSION,
+        study_lock=str(path),study_lock_sha256=sha(path),reward_scheme=lock.get('reward_scheme',REWARD_MODE),
+        action_mapping_version=lock.get('action_mapping_version', ACTION_VERSION),
         observation_profile=raw.observation_profile,observation_dim=raw.observation_space.shape[0],
         policy_action_dims=4,policy_action_names=list(raw.policy_action_names),
         training_settings=settings,algorithm_design=design,
@@ -362,7 +367,7 @@ def train_all6(path, algorithm, bridge, destination, *, diagnostic_case=None):
             scenario_sampling_rule=BALANCED_SAMPLING_RULE,weights_initialization='random',initial_replay_decisions=0,
             replay_prefilled=False,synthetic_rollouts=False,fixed_mpc_labels=False,validation_used_for_updates=False))
     manifest.update({k:lock[k] for k in ('baseline_version','reward_contract_version','action_execution',
-                                        'study_phase','action_envelope_rule','replay_sampling',
+                                        'study_phase','action_envelope_rule','replay_sampling','safety',
                                         'horizon_contract_version') if k in lock})
     write_json(root/'manifest.json',manifest,exclusive=True)
     shutil.copy2(lock['training_config'],root/'source_training.ini')

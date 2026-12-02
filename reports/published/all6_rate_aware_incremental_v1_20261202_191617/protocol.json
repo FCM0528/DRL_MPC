@@ -1,0 +1,87 @@
+{
+  "version": "rate_aware_incremental_study_v1",
+  "base_commit": "b35e747451271d7e244293db9c4ec09f9cd4bcda",
+  "native_provenance": "[local artifact]",
+  "native_provenance_sha256": "dc9ef8e06c0b69af1a4378681532efd73fbdca8504d6b190e7cdec8f9007e6b6",
+  "frozen_study": "[local artifact]",
+  "frozen_study_sha256": "3f3a16f8da3488350da4a1be600385acc89dc4c84c4dd90a23ad36fb93800b1e",
+  "frozen_model": "[local artifact]",
+  "frozen_model_sha256": "e224d9ac7d32eb67af702dd226f9199f18de00fa7412805f67327a3ddb70d4b6",
+  "historical_bridge": "[local artifact]",
+  "historical_bridge_sha256": "75131697b4f0ca3290af3753adacbe50a557564b066961e3ab76fcd89c044f0c",
+  "bridge": "[local artifact]",
+  "bridge_sha256": "2e5d93e62110e3ffcb746c8a41d0a3f5b0261f8fce74adb9833e1a47d38cabe8",
+  "pilot_lock": "[local artifact]",
+  "pilot_lock_sha256": "1fe34bd5fa3443d9012ca35118412bf0c2b834ba8ff1e56e0cfefb17893dd858",
+  "dataset_sha256": "b3bf87955bc54a9cd70cffaba50c1c29fac855717ba8dcb3290853594408f31b",
+  "solver_sha256": "5f85c18b0e081b733682ba0a27710394d8bc6a76ff074331749de67d44994184",
+  "baseline_map_sha256": "a420a41503e0eecff6925e0e704d724dd0d4f862d5a7f13b8d7cf29ff5a2571e",
+  "training_config_sha256": "8810ce4861dabdb5e396825c955cc8ed71425374b2c6f1fc9bc007c65497bb46",
+  "seed": 42,
+  "episodes_per_case": 100,
+  "reward": "joint_tracking_wave_balance_v2",
+  "milestones": [
+    100,
+    200,
+    300,
+    400,
+    500,
+    600
+  ],
+  "modes": {
+    "absolute": "absolute_log_slew_v2",
+    "np_only": "incremental_np_rate_v1",
+    "weights_only": "incremental_weights_rate_v1",
+    "full": "incremental_log_rate_v1"
+  },
+  "observation": {
+    "profile": "road_preview_joint",
+    "dimension": 20,
+    "executed_indices": [
+      11,
+      17,
+      18,
+      19
+    ]
+  },
+  "rates": {
+    "np_per_decision": 2,
+    "weight_ratio": 1.08,
+    "decision_s": 0.08,
+    "ts": 0.04
+  },
+  "safety": {
+    "ay_g": 0.85,
+    "beta_deg": 5,
+    "qp_failures": 0,
+    "source": "reports\\published\\all6_joint_horizon_optimization_20261130_155326_verified_pilot_rebuild\\protocol.json",
+    "sha256": "824f186420ef814ac7ac751f0e292b53ea187a32a71e88ba984c2a56698a7c0b"
+  },
+  "original_pilot_budget": {
+    "ddpg": {
+      "collected_decisions": 47800,
+      "gradient_updates": 47250
+    },
+    "td3": {
+      "collected_decisions": 47800,
+      "gradient_updates": 47250
+    },
+    "tqc": {
+      "collected_decisions": 47800,
+      "gradient_updates": 47250
+    }
+  },
+  "optimizer": "Original joint-horizon 600-episode pilot configuration and per-algorithm settings.",
+  "experiment": {
+    "main": [
+      "ddpg",
+      "td3",
+      "tqc"
+    ],
+    "ablation": "TQC only, fresh A/B/C, reuse matched full D",
+    "comparison": "Every 600-episode final model on the same six native cases",
+    "primary_gain": 0.1,
+    "other_max_regression": 0.02,
+    "formal_replacement_automatic": false
+  }
+}

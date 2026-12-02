@@ -58,6 +58,15 @@ struct RlConfig {
     std::string policy_action_names; // empty retains historical prefix mapping
     int policy_action_dims = 4; // Named mapping supports 1..4; empty names retain legacy 2..4 prefix
     std::string weight_action_mode = "legacy"; // legacy | continuous_weights
+    std::string action_execution_mode = "absolute_log_slew_v2";
+    bool incrementalNp() const {
+        return action_execution_mode == "incremental_log_rate_v1" ||
+               action_execution_mode == "incremental_np_rate_v1";
+    }
+    bool incrementalWeights() const {
+        return action_execution_mode == "incremental_log_rate_v1" ||
+               action_execution_mode == "incremental_weights_rate_v1";
+    }
     std::string mode = "fixed";       // C++ defaults to MPC control
     std::string action_profile = "full"; // full | compact | np_only
     int min_np = 10;
@@ -128,7 +137,7 @@ JointRewardTerms jointRewardTerms(double ey, double epsi, double steer, int np,
 MpcTuningAction neutralRlAction(const RlConfig& config);
 MpcTuningAction advanceRlTuning(const std::array<double, 4>& action,
                                const MpcTuningAction& previous,
-                               const RlConfig& config);
+                               const RlConfig& config, MpcTuningAction* incremental_request = nullptr);
 double roadPreviewDuration(const RlConfig& config, double mpc_dt);
 double roadPreviewDistance(const RlConfig& config, double mpc_dt, double x_speed);
 RoadPreviewObservation makeRoadPreviewObservation(
